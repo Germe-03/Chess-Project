@@ -43,11 +43,14 @@ def _gleich(ist: float, soll: float) -> bool:
     Gleich bis auf Rundungsrauschen.
 
     Die Referenzen wurden unter Windows aufgenommen. Unter Linux (GitHub
-    Actions) summieren NumPy und die Mathe-Bibliothek in anderer Reihenfolge;
-    gemessen wichen die Werte um 4e-9 (Netz, float32) bzw. 2e-17 (Φ) ab.
-    Eine echte Änderung an Engine oder Φ liegt um Grössenordnungen darüber.
+    Actions) summieren NumPy und die Mathe-Bibliothek in anderer Reihenfolge,
+    je nach Prozessor des Runners verschieden; gemessen wichen die Werte um bis
+    zu 7e-9 (Netz, float32) bzw. 2e-17 (Φ) ab. Die Toleranz ist absolut, weil
+    das float32-Rauschen nicht mit dem Wert kleiner wird: Eine Bewertung nahe
+    null (5.68e-05) wich relativ um 1e-4 ab. Bewertungen liegen in [-1, 1]; eine
+    echte Änderung an Engine oder Φ liegt um Grössenordnungen über 1e-6.
     """
-    return math.isclose(ist, soll, rel_tol=1e-6, abs_tol=1e-9)
+    return math.isclose(ist, soll, rel_tol=1e-6, abs_tol=1e-6)
 
 
 @pytest.fixture(scope="module")

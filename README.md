@@ -131,10 +131,10 @@ Der Test zu v1 bis v3 ist der wichtigste der neuen. Vor jeder Änderung an der
 Zugwahl wurden zwei Referenzen aufgenommen (`tests/fixtures/`): die Antworten
 von v1, v2 und v3 auf 40 Stellungen — Zug **und** Bewertung — sowie Φ auf 611
 Stellungen. Züge werden exakt verglichen, Bewertungen bis auf Rundungsrauschen
-(relativ 1e-6): Die Referenzen stammen von Windows, und unter Linux in GitHub
-Actions rechnen NumPy und die Mathe-Bibliothek in anderer Reihenfolge, gemessen
-4e-9 beim Netz und 2e-17 bei Φ. Eine echte Änderung läge um Grössenordnungen
-darüber. Wer in der Oberfläche v3 wählt, bekommt also nachweislich dieselbe
+(höchstens 1e-6 Abweichung): Die Referenzen stammen von Windows, und unter Linux
+in GitHub Actions rechnen NumPy und die Mathe-Bibliothek je nach Prozessor in
+anderer Reihenfolge, gemessen bis 7e-9 beim Netz und 2e-17 bei Φ. Eine echte
+Änderung läge um Grössenordnungen darüber. Wer in der Oberfläche v3 wählt, bekommt also nachweislich dieselbe
 Engine wie vorher, obwohl Φ und die Brettkodierung darunter neu geschrieben
 wurden.
 
