@@ -34,3 +34,6 @@ azure_ml/training/ziel.json
 
 # Schachtheorie (Eröffnungsbuch, Endspieltabellen): gross und heruntergeladen, nicht im Repo
 theorie/
+
+# Schlüssel für den Guardrail-Dienst (Projektaufgabe 3.1), nie ins Repo
+security/guardrail/guardrail_key.txt
