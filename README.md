@@ -79,7 +79,11 @@ Code/vision/         Stellungserkennung aus Screenshots
 web/index.html       Analyse: Screenshot einfügen oder Stellung stellen
 web/spielen.html     gegen die gewählte Modellversion spielen
 web/test.html        Prüfstand: Versionen im Vergleich, Partien mit Zugbewertung
-models/              trainierte Modelle (.npz) und registry.json
+models/              trainierte Modelle (.npz), registry.json und Prüfsummen (SHA256SUMS)
+azure_ml/            Projektaufgabe 2: Merkmale, Datensatz, Notebook für Azure ML
+ops/                 Projektaufgabe 3: Prüfsummen, Schlüssel-Suche, Guardrail-Werkzeuge
+security/            Guardrail-Regeln und Berichte der Supply-Chain-Prüfung
+.github/             GitHub Actions (Supply-Chain-Prüfung) und Dependabot
 tests/               Testsuite (pytest), kommt ohne Netzzugriff aus
 testbench/           Prüfstand: die 50 Teststellungen und der Bericht für /test
 logs/                Trainingsprotokolle (nicht im Repo)
@@ -101,7 +105,8 @@ pip install -r requirements-dev.txt
 python -m pytest tests/ -q
 ```
 
-78 Tests, rund 10 Sekunden, ohne Netzzugriff. Geprüft wird bewusst **nicht**
+294 Tests, rund eine Minute, ohne Netzzugriff. Sie laufen bei jedem Push auch
+in GitHub Actions unter Linux (siehe Sicherheit). Geprüft wird bewusst **nicht**
 die Spielstärke — die schwankt und lässt sich nicht sinnvoll festnageln.
 Geprüft werden die Rechenregeln, bei denen ein Fehler **still** passiert:
 
@@ -111,7 +116,7 @@ Geprüft werden die Rechenregeln, bei denen ein Fehler **still** passiert:
 - Net2Net verbreitert funktionserhaltend
 - die Kachelreihenfolge beginnt oben links — sonst steht jede FEN auf dem Kopf
 - die Erkennung auf **beiden** Brettstilen, mit und ohne Rand
-- **v1 bis v3 antworten bitgenau wie vor dem Einbau der Suche** (siehe unten)
+- **v1 bis v3 antworten wie vor dem Einbau der Suche** (siehe unten)
 - die Suche rechnet wie eine Minimax-Suche ohne jede Abkürzung
 - der Suchwert passt zur Stellung am Ende der Hauptvariante — darauf baut
   TD-Leaf auf
@@ -125,13 +130,101 @@ Geprüft werden die Rechenregeln, bei denen ein Fehler **still** passiert:
 Der Test zu v1 bis v3 ist der wichtigste der neuen. Vor jeder Änderung an der
 Zugwahl wurden zwei Referenzen aufgenommen (`tests/fixtures/`): die Antworten
 von v1, v2 und v3 auf 40 Stellungen — Zug **und** Bewertung — sowie Φ auf 611
-Stellungen. Verglichen wird mit `==`, nicht ungefähr. Wer in der Oberfläche v3
-wählt, bekommt also nachweislich dieselbe Engine wie vorher, obwohl Φ und die
-Brettkodierung darunter neu geschrieben wurden.
+Stellungen. Züge werden exakt verglichen, Bewertungen bis auf Rundungsrauschen
+(relativ 1e-6): Die Referenzen stammen von Windows, und unter Linux in GitHub
+Actions rechnen NumPy und die Mathe-Bibliothek in anderer Reihenfolge, gemessen
+4e-9 beim Netz und 2e-17 bei Φ. Eine echte Änderung läge um Grössenordnungen
+darüber. Wer in der Oberfläche v3 wählt, bekommt also nachweislich dieselbe
+Engine wie vorher, obwohl Φ und die Brettkodierung darunter neu geschrieben
+wurden.
 
 Bei der Erkennung schlägt der Test auf beiden Brettstilen an, wenn ein
 Nachtraining die ursprüngliche Fähigkeit zerstört hat. Das wäre sonst erst
 aufgefallen, wenn jemand einen Lichess-Screenshot einfügt.
+
+## Sicherheit: Supply Chain und Guardrail (Aufgaben 3.2 und 3.1)
+
+### Supply-Chain-Prüfung (Aufgabe 3.2)
+
+Jedes `pip install` und jede Modelldatei gehört zur Lieferkette des Dienstes
+(OWASP LLM04). Besonders exponiert ist er, weil das Repo öffentlich ist, jeder
+Push auf `main` automatisch auf render.com in Betrieb geht und `/recognize`
+sowie `/best-move-from-image` fremde Bilder annehmen, die Pillow und
+python-multipart verarbeiten. Fünf Prüfungen decken das ab:
+
+| Prüfung | Werkzeug | lokal ausführen |
+|---|---|---|
+| Bekannte Lücken in Paketen | pip-audit | `python -m pip_audit -r requirements.txt` |
+| Eigener Code (SAST) | Bandit | `python -m bandit -r Code azure_ml ops -c pyproject.toml` |
+| Schlüssel in den Dateien | detect-secrets | `git ls-files -z \| xargs -0 detect-secrets-hook --baseline .secrets.baseline` |
+| Schlüssel im ganzen Git-Verlauf | eigenes Skript | `python -m ops.schluessel_suche` |
+| Modelldateien unverändert | SHA-256-Prüfsummen | `python -m ops.hashes --verify` |
+
+**Automatisch:** `.github/workflows/supply-chain.yml` führt alle fünf Prüfungen
+und die Tests aus: bei jedem Push auf `main`, bei Pull Requests, jeden Montag um
+06:00 UTC (neue Lücken in unveränderten Paketen) und von Hand unter
+*Actions → Supply-Chain-Prüfung → Run workflow*. Dependabot
+(`.github/dependabot.yml`) schlägt wöchentlich Updates für Python-Pakete und
+GitHub Actions vor.
+
+**Ergebnisse** (27.11.2026, Berichte in `security/berichte/`):
+
+- **pip-audit:** vorher 97 bekannte Lücken: 69 in Pillow 10.4.0, 14 in
+  python-multipart 0.0.9, 14 in Starlette 0.38.6 (über FastAPI). Nach dem Update
+  auf FastAPI 0.165.0 (Starlette 1.10.0), python-multipart 0.0.34 und
+  Pillow 13.0.0: keine. Starlette 1.0 hat `add_event_handler` entfernt; Stockfish
+  wird deshalb über einen Lifespan-Kontext beendet (`Code/main.py`).
+- **Bandit:** ein mittlerer Fund behoben. `urlopen` in `Code/azure_lage.py`
+  hätte auch `file://`-Adressen geöffnet; der Schlüssel geht jetzt nur noch an
+  eine HTTPS-Adresse (Test `test_schluessel_geht_nur_ueber_https`). Fünf tiefe
+  Funde sind Fehlalarme oder bewusst akzeptiert und mit `# nosec` samt
+  Begründung markiert.
+- **Schlüssel:** keine Funde in den Dateien und im Verlauf. Der Azure-Schlüssel
+  wurde nie committet; er liegt lokal in `azure_ml/endpoint_key.txt`
+  (`.gitignore`) und auf render.com als Umgebungsvariable.
+- **Modelle:** `models/SHA256SUMS` hält die Prüfsummen von 12 Dateien fest.
+  `.gitattributes` verhindert, dass Git unter Windows Zeilenenden umwandelt;
+  sonst stimmten die Prüfsummen unter Linux nicht. Nach jedem neuen Modell
+  `python -m ops.hashes --write` ausführen, sonst schlägt die Prüfung an –
+  gewollt, denn genau so fällt eine ausgetauschte Datei auf.
+- **Kein Container-Scan:** render.com baut die Python-Umgebung direkt, ohne
+  Docker-Image. Mit einem Dockerfile käme `trivy image` dazu.
+
+### Guardrail für Zugangsschlüssel (Aufgabe 3.1)
+
+Beim Debuggen mit einem LLM gelangen leicht Schlüssel in den Prompt: der
+Azure-ML-Schlüssel, ein GitHub-Token, der Deploy-Hook von render.com
+(OWASP LLM02, Sensitive Information Disclosure). Die Guardrail läuft im
+Anonymizer des Moduls (`https://guardrail.romanbrun.ch`) zwischen Eingabe und
+dem Modell `azure_ai/gpt-oss-120b`. Die acht Regeln stehen versioniert in
+`security/guardrail/regeln.json`, im Format der API des Dienstes:
+
+| Regeln | Aktion |
+|---|---|
+| `AZURE_ML_KEY`, `ZUFALLSSCHLUESSEL`, `JUPYTER_TOKEN`, `AZURE_ENDPOINT` | maskieren: Platzhalter wie `[AZURE_ML_KEY_1]`, die Antwort wird zurückübersetzt |
+| `GITHUB_TOKEN`, `RENDER_DEPLOY_HOOK`, `PRIVATER_SCHLUESSEL`, `PASSWORT` | blockieren: die Anfrage erreicht das LLM nicht |
+
+```bash
+python -m ops.guardrail                      # lokal: Nachbau des Dienstes, 28 Beispiele
+python -m pytest tests/test_guardrail_regeln.py
+python -m ops.guardrail_dienst hochladen     # regeln.json in den Dienst laden
+python -m ops.guardrail_dienst beispiele     # dieselben 28 Beispiele im Testfeld des Dienstes
+python -m ops.guardrail_dienst frage "..."   # Frage über die Guardrail ans LLM
+```
+
+`ops.guardrail_dienst` braucht den persönlichen `ano_…`-Schlüssel in
+`security/guardrail/guardrail_key.txt` (in `.gitignore`) oder in der
+Umgebungsvariable `GUARDRAIL_KEY`; ausgegeben wird er nie. Alle Schlüssel in den
+Beispielen sind erfunden und werden erst zur Laufzeit zusammengesetzt: Der
+Dienst speichert Anfragen im Klartext, und die eigene Schlüssel-Suche würde bei
+fertigen Testschlüsseln im Code anschlagen.
+
+**Ergebnis:** Lokal und im Dienst verhalten sich alle 28 Beispiele gleich
+(14 Treffer, 11 harmlose Texte wie Schachfragen, FEN, Hashes und Commit-IDs,
+3 Umgehungsversuche). Eine echte Anfrage mit erfundenem Azure-Schlüssel kam
+beim LLM als `[AZURE_ML_KEY_1]` an, eine mit GitHub-Token wurde blockiert.
+**Grenzen:** Ein Regex erkennt Formen, keine Bedeutung. «P a s s w o r t: 1234»,
+«Mein Passwort ist geheim» oder ein zerlegter Schlüssel kommen durch.
 
 ## API
 
