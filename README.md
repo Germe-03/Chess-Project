@@ -1,12 +1,79 @@
 # Chess-Project — Schach-Assistent
 
-FHNW **AI Operations**. Web-Service, der zu einer Schachstellung den besten Zug
-liefert — und gegen den man auch selbst spielen kann. Die Züge kommen von
-Reinforcement-Learning-Agenten, die per Self-Play trainiert wurden: zwei
-Endspiel-Spezialisten und ein versioniertes Modell für ganze Partien. Ab v4
-rechnet die Engine mehrere Halbzüge voraus (Alpha-Beta-Suche über die gelernte
-Bewertung). Stellungen lassen sich per Screenshot einfügen.
-Oberfläche nach den Prinzipien der Mensch-Maschine-Interaktion.
+Web-Service, der zu einer Schachstellung den besten Zug liefert und gegen den man
+auch selbst spielen kann. Stellungen lassen sich als FEN eingeben oder per
+Screenshot einfügen. Die Oberfläche folgt den Prinzipien der
+Mensch-Maschine-Interaktion. Live: https://chess-project-sebj.onrender.com
+
+## Ein Projekt, zwei Module
+
+Das Repository gehört zu zwei FHNW-Modulen. Beide arbeiten am selben
+Schach-Assistenten, aber mit getrennten Aufgaben und getrennten Ordnern:
+
+| | Reinforcement Learning | AI Operations |
+|---|---|---|
+| Frage | Wie lernt die Engine gute Züge? | Wie wird die Engine automatisch und sicher betrieben? |
+| Inhalt | Self-Play-Training der Bewertungsfunktion, Alpha-Beta-Suche, Modellversionen v1 bis v11, Prüfstand | lokale API (1.1), Deployment auf render.com (1.2), Azure ML AutoML (2), Supply Chain (3.1), Guardrail (3.2) |
+| Ordner | `Code/rl/`, `models/`, `testbench/`, `messlatte/`, `theorie/`, `azure_ml/training/` | `Code/main.py`, `Code/azure_lage.py`, `render.yaml`, `azure_ml/` (ohne `training/`), `ops/`, `security/`, `.github/`, `abgabe/` |
+| Doku | [Teil B](#teil-b-reinforcement-learning) | [Teil A](#teil-a-ai-operations), Projektarbeit und Videos in `abgabe/` |
+
+**Die Schnittstelle ist schmal:** Das RL-Modul liefert Modelldateien
+(`models/*.npz`) mit einem Eintrag im Manifest `models/registry.json`. Der
+Dienst lädt die aktive Version, liefert sie aus und überwacht die Dateien mit
+Prüfsummen (`models/SHA256SUMS`). Wie ein Modell trainiert wurde, spielt für den
+Betrieb keine Rolle, und das Training kennt weder render.com noch die Guardrail.
+
+**Berührungspunkte:** Die Versionen v8 und v9 wurden auf Rechnern von Azure ML
+trainiert (`azure_ml/training/`), also auf der Infrastruktur aus AI Operations.
+Umgekehrt stammen die Daten für das AutoML-Modell aus Aufgabe 2 aus Partien des
+RL-Prüfstands. Gemeinsam genutzt werden die Stellungserkennung
+(`Code/vision/`), die Oberflächen (`web/`) und die Testsuite (`tests/`), siehe
+[Teil C](#teil-c-gemeinsam-genutzt).
+
+## Projektstruktur
+
+```
+Gemeinsam
+  Code/vision/         Stellungserkennung aus Screenshots
+  web/                 Oberflächen: Analyse, Spielen, Prüfstand, Engine-Test
+  tests/               Testsuite (pytest), kommt ohne Netzzugriff aus
+  requirements.txt     Abhängigkeiten des Dienstes (requirements-dev.txt für die Tests)
+
+AI Operations
+  Code/main.py         FastAPI-App: API und Oberflächen ausliefern (1.1)
+  render.yaml          render.com Blueprint, Infrastructure as Code (1.2)
+  azure_ml/            AutoML: Merkmale, Datensatz, Daten, Notebook, Anleitung (2)
+  Code/azure_lage.py   Aufruf des Azure-ML-Endpoints für POST /lage (2)
+  ops/                 Prüfsummen, Schlüssel-Suche, Nachbau der Guardrail (3.1, 3.2)
+  security/            Guardrail-Regeln und Prüfberichte (3.1, 3.2)
+  .github/             GitHub Actions (Supply-Chain-Prüfung) und Dependabot (3.1)
+  abgabe/              Projektarbeit (Word, PDF), Präsentation, Screenvideos
+
+Reinforcement Learning
+  Code/rl/             Umgebung, Training, Suche, Messungen, Registry
+  models/              trainierte Modelle (.npz) und registry.json
+  azure_ml/training/   Start der RL-Trainings auf Azure ML (v8, v9)
+  testbench/           Prüfstand: 50 Teststellungen und Bericht für /test
+  messlatte/           Messlatte gegen Stockfish in Stufen (v11)
+  theorie/             Eröffnungsbuch und Endspieltabellen (v10)
+  logs/, runs/         Trainingsprotokolle und Lauf-Mappen (nicht im Repo)
+  tools/               Stockfish zum Messen (nicht im Repo, 103 MB)
+```
+
+Stockfish wird **nur zum Messen** gebraucht, nie zum Ausliefern. Die Datei lädt
+beim Start ein eigenes neuronales Netz nach und würde die 512-MB-Instanz
+sprengen; sie ist deshalb per `.gitignore` ausgeschlossen.
+
+## Inhalt
+
+- [Teil A: AI Operations](#teil-a-ai-operations): lokal starten, Deployment, API, Azure ML, Supply Chain, Guardrail
+- [Teil B: Reinforcement Learning](#teil-b-reinforcement-learning): Lernverfahren, Training, Resultate, Modellversionen, Prüfstand
+- [Teil C: Gemeinsam genutzt](#teil-c-gemeinsam-genutzt): Oberflächen, Tests, Stellungserkennung
+
+# Teil A: AI Operations
+
+Projektaufgaben des Moduls AI Operations (HS 2026). Die Projektarbeit, die
+Präsentation und ein Screenvideo pro Aufgabe liegen in `abgabe/`.
 
 ## Lokal starten (Aufgabe 1.1 — DevOps lokal)
 
@@ -19,6 +86,32 @@ uvicorn Code.main:app --reload
 
 - UI:      http://127.0.0.1:8000/
 - API-Doku: http://127.0.0.1:8000/docs
+
+## API (Aufgabe 1.1)
+
+| Endpoint                     | Eingabe                        | Ausgabe                                     |
+|------------------------------|--------------------------------|---------------------------------------------|
+| `GET /health`                | –                              | `{"status":"ok"}`                           |
+| `GET /versions`              | –                              | verfügbare Modellversionen, aktive markiert |
+| `POST /best-move`            | `{fen, version?}`              | `{best_move, san, evaluation, engine, version, depth, pv}` |
+| `POST /legal-moves`          | `{fen, square}`                | erreichbare Felder dieser Figur             |
+| `POST /spielen/zug`          | `{fen, move, version?}`        | Stellung nach beiden Zügen, Status          |
+| `POST /recognize`            | Bild, `side`, `flipped`        | erkannte Stellung, Sicherheit, Hinweis      |
+| `POST /best-move-from-image` | Bild, `side`, `flipped`        | erkannte Stellung **und** bester Zug        |
+| `POST /lage`                 | `{fen}`                        | `{lage, modell}`: wer besser steht, laut Azure ML |
+| `GET /test/bericht.json`     | –                              | Prüfbericht des letzten Releases            |
+
+Das Feld `engine` sagt, wer den Zug gewählt hat: `rl` oder `material`. Die Skala
+von `evaluation` hängt davon ab — Centipawns bei `material`, erwarteter
+Partieausgang in `[-1, 1]` bei `rl`. `version` nennt das antwortende Modell,
+etwa `v2` oder `endspiel-queen`.
+
+`depth` ist die Vorausschau in Halbzügen, mit der gerechnet wurde, und `pv` die
+erwartete Zugfolge (Hauptvariante) in lesbarer Notation, beginnend mit dem
+empfohlenen Zug — etwa `["Nc7+", "Kd7"]`. Ab Tiefe 2 ist `evaluation`
+der Suchwert, also die Bewertung **nach** dem Vorausrechnen; bei Tiefe 1 bleibt
+es wie bisher die Netzbewertung der Stellung selbst. `/spielen/zug` liefert
+`depth` und `pv` ebenfalls.
 
 ## Deployment (Aufgabe 1.2 — DevOps Cloud, render.com)
 
@@ -70,82 +163,30 @@ der kleinen Cloud-Instanz. Greift sie, meldet die API im Feld `depth`, mit
 welcher Tiefe tatsächlich gerechnet wurde. In `render.yaml` ist sie gesetzt;
 wurde der Dienst von Hand angelegt, gilt ohne Eintrag der Standardwert.
 
-## Projektstruktur
+## Azure ML AutoML (Aufgabe 2): zweite Meinung über `POST /lage`
 
-```
-Code/main.py         FastAPI-App (API + liefert beide Oberflächen aus)
-Code/rl/             Reinforcement Learning: Umgebung, Training, Agent, Registry
-Code/vision/         Stellungserkennung aus Screenshots
-web/index.html       Analyse: Screenshot einfügen oder Stellung stellen
-web/spielen.html     gegen die gewählte Modellversion spielen
-web/test.html        Prüfstand: Versionen im Vergleich, Partien mit Zugbewertung
-models/              trainierte Modelle (.npz), registry.json und Prüfsummen (SHA256SUMS)
-azure_ml/            Projektaufgabe 2: Merkmale, Datensatz, Notebook für Azure ML
-ops/                 Projektaufgabe 3: Prüfsummen, Schlüssel-Suche, Guardrail-Werkzeuge
-security/            Guardrail-Regeln und Berichte der Supply-Chain-Prüfung
-.github/             GitHub Actions (Supply-Chain-Prüfung) und Dependabot
-abgabe/              Projektarbeit AI Operations (Word, PDF) und Screenvideos (videos/)
-tests/               Testsuite (pytest), kommt ohne Netzzugriff aus
-testbench/           Prüfstand: die 50 Teststellungen und der Bericht für /test
-logs/                Trainingsprotokolle (nicht im Repo)
-tools/               Stockfish für die Auswertung (nicht im Repo, 103 MB)
-runs/                Lauf-Mappen unterbrechbarer Trainings (nicht im Repo)
-requirements.txt     Abhängigkeiten des Dienstes
-requirements-dev.txt zusätzlich für die Tests
-render.yaml          render.com Blueprint
-```
+Das AutoML-Modell aus Projektaufgabe 2 (Azure ML, Endpoint `schach-lage-dgerm`,
+Bereitstellung `runde2`) sagt zu einer Stellung, wer besser steht:
+`weiss_besser`, `ausgeglichen` oder `schwarz_besser`. Auf 1 373 Stellungen aus
+Partien, die es nie gesehen hat, liegt es zu 88 % richtig. Die Analyse-Seite
+zeigt das als Zeile «Azure ML» unter dem empfohlenen Zug.
 
-Stockfish wird **nur zum Messen** gebraucht, nie zum Ausliefern. Die Datei lädt
-beim Start ein eigenes neuronales Netz nach und würde die 512-MB-Instanz
-sprengen; sie ist deshalb per `.gitignore` ausgeschlossen.
+Der Dienst ruft Azure selbst auf (`Code/azure_lage.py`), mit denselben
+24 Merkmalen wie beim Training (`azure_ml/merkmale.py`). Der Schlüssel bleibt
+auf dem Server:
 
-## Tests
+| Wo | Schlüssel |
+|---|---|
+| lokal | Datei `azure_ml/endpoint_key.txt` (in `.gitignore`) oder Umgebungsvariable `AZURE_ML_KEY` |
+| render.com | Dashboard → Service → **Environment** → `AZURE_ML_KEY` |
 
-```bash
-pip install -r requirements-dev.txt
-python -m pytest tests/ -q
-```
+Ohne Schlüssel antwortet `/lage` mit 503 und die Zeile verschwindet. Ist der
+Endpoint in Azure gelöscht, kommt 502 und die Seite zeigt «gerade nicht
+verfügbar». Der Rest des Dienstes läuft in beiden Fällen normal weiter. Der
+Endpoint kostet rund 0.14 $ pro Stunde, solange er läuft. Training, Daten und
+Anleitung stehen in `azure_ml/ANLEITUNG.md`.
 
-294 Tests, rund eine Minute, ohne Netzzugriff. Sie laufen bei jedem Push auch
-in GitHub Actions unter Linux (siehe Sicherheit). Geprüft wird bewusst **nicht**
-die Spielstärke — die schwankt und lässt sich nicht sinnvoll festnageln.
-Geprüft werden die Rechenregeln, bei denen ein Fehler **still** passiert:
-
-- Vorzeichen und Perspektive (Negamax, gespiegelte Brettkodierung)
-- Φ ist an Endstellungen null und bleibt betragsmässig unter dem Siegwert
-- die statische Abtauschbewertung an bekannten Fällen
-- Net2Net verbreitert funktionserhaltend
-- die Kachelreihenfolge beginnt oben links — sonst steht jede FEN auf dem Kopf
-- die Erkennung auf **beiden** Brettstilen, mit und ohne Rand
-- **v1 bis v3 antworten wie vor dem Einbau der Suche** (siehe unten)
-- die Suche rechnet wie eine Minimax-Suche ohne jede Abkürzung
-- der Suchwert passt zur Stellung am Ende der Hauptvariante — darauf baut
-  TD-Leaf auf
-- Matt in zwei wird mit drei Halbzügen gefunden, die Springergabel mit zwei
-- ein Training lässt sich anhalten und fortsetzen, ohne dass Optimierer oder
-  Protokoll etwas verlieren
-- ab v6: ein vorhandenes Matt gewinnt immer (an der Diagnosestellung, in der v5
-  es übersah), eine Wiederholung gilt als exaktes Remis, und v1 bis v5 rechnen
-  weiterhin ohne diese Korrekturen (`tests/test_korrekturen.py`)
-
-Der Test zu v1 bis v3 ist der wichtigste der neuen. Vor jeder Änderung an der
-Zugwahl wurden zwei Referenzen aufgenommen (`tests/fixtures/`): die Antworten
-von v1, v2 und v3 auf 40 Stellungen — Zug **und** Bewertung — sowie Φ auf 611
-Stellungen. Züge werden exakt verglichen, Bewertungen bis auf Rundungsrauschen
-(höchstens 1e-6 Abweichung): Die Referenzen stammen von Windows, und unter Linux
-in GitHub Actions rechnen NumPy und die Mathe-Bibliothek je nach Prozessor in
-anderer Reihenfolge, gemessen bis 7e-9 beim Netz und 2e-17 bei Φ. Eine echte
-Änderung läge um Grössenordnungen darüber. Wer in der Oberfläche v3 wählt, bekommt also nachweislich dieselbe
-Engine wie vorher, obwohl Φ und die Brettkodierung darunter neu geschrieben
-wurden.
-
-Bei der Erkennung schlägt der Test auf beiden Brettstilen an, wenn ein
-Nachtraining die ursprüngliche Fähigkeit zerstört hat. Das wäre sonst erst
-aufgefallen, wenn jemand einen Lichess-Screenshot einfügt.
-
-## Sicherheit: Supply Chain und Guardrail (Aufgaben 3.2 und 3.1)
-
-### Supply-Chain-Prüfung (Aufgabe 3.2)
+## Supply-Chain-Prüfung (Aufgabe 3.1)
 
 Jedes `pip install` und jede Modelldatei gehört zur Lieferkette des Dienstes
 (OWASP LLM04). Besonders exponiert ist er, weil das Repo öffentlich ist, jeder
@@ -191,7 +232,7 @@ GitHub Actions vor.
 - **Kein Container-Scan:** render.com baut die Python-Umgebung direkt, ohne
   Docker-Image. Mit einem Dockerfile käme `trivy image` dazu.
 
-### Guardrail für Zugangsschlüssel (Aufgabe 3.1)
+## Guardrail für Zugangsschlüssel (Aufgabe 3.2)
 
 Beim Debuggen mit einem LLM gelangen leicht Schlüssel in den Prompt: der
 Azure-ML-Schlüssel, ein GitHub-Token, der Deploy-Hook von render.com
@@ -223,348 +264,13 @@ LLM als `[AZURE_ML_KEY_1]` an, eine mit GitHub-Token zeigte die Block-Meldung.
 **Grenzen:** Ein Regex erkennt Formen, keine Bedeutung. «P a s s w o r t: 1234»,
 «Mein Passwort ist geheim» oder ein zerlegter Schlüssel kommen durch.
 
-## API
+# Teil B: Reinforcement Learning
 
-| Endpoint                     | Eingabe                        | Ausgabe                                     |
-|------------------------------|--------------------------------|---------------------------------------------|
-| `GET /health`                | –                              | `{"status":"ok"}`                           |
-| `GET /versions`              | –                              | verfügbare Modellversionen, aktive markiert |
-| `POST /best-move`            | `{fen, version?}`              | `{best_move, san, evaluation, engine, version, depth, pv}` |
-| `POST /legal-moves`          | `{fen, square}`                | erreichbare Felder dieser Figur             |
-| `POST /spielen/zug`          | `{fen, move, version?}`        | Stellung nach beiden Zügen, Status          |
-| `POST /recognize`            | Bild, `side`, `flipped`        | erkannte Stellung, Sicherheit, Hinweis      |
-| `POST /best-move-from-image` | Bild, `side`, `flipped`        | erkannte Stellung **und** bester Zug        |
-| `POST /lage`                 | `{fen}`                        | `{lage, modell}`: wer besser steht, laut Azure ML |
-| `GET /test/bericht.json`     | –                              | Prüfbericht des letzten Releases            |
+Modul Reinforcement Learning (HS 2026): Die Engine lernt ihre
+Bewertungsfunktion durch Self-Play. Zuerst die Endspiel-Spezialisten, dann ein
+versioniertes Modell für ganze Partien; ab v4 rechnet sie mit einer
+Alpha-Beta-Suche über die gelernte Bewertung mehrere Halbzüge voraus.
 
-Das Feld `engine` sagt, wer den Zug gewählt hat: `rl` oder `material`. Die Skala
-von `evaluation` hängt davon ab — Centipawns bei `material`, erwarteter
-Partieausgang in `[-1, 1]` bei `rl`. `version` nennt das antwortende Modell,
-etwa `v2` oder `endspiel-queen`.
-
-`depth` ist die Vorausschau in Halbzügen, mit der gerechnet wurde, und `pv` die
-erwartete Zugfolge (Hauptvariante) in lesbarer Notation, beginnend mit dem
-empfohlenen Zug — etwa `["Nc7+", "Kd7"]`. Ab Tiefe 2 ist `evaluation`
-der Suchwert, also die Bewertung **nach** dem Vorausrechnen; bei Tiefe 1 bleibt
-es wie bisher die Netzbewertung der Stellung selbst. `/spielen/zug` liefert
-`depth` und `pv` ebenfalls.
-
-### Zweite Meinung aus Azure ML (`POST /lage`)
-
-Das AutoML-Modell aus Projektaufgabe 2 (Azure ML, Endpoint `schach-lage-dgerm`,
-Bereitstellung `runde2`) sagt zu einer Stellung, wer besser steht:
-`weiss_besser`, `ausgeglichen` oder `schwarz_besser`. Auf 1 373 Stellungen aus
-Partien, die es nie gesehen hat, liegt es zu 88 % richtig. Die Analyse-Seite
-zeigt das als Zeile «Azure ML» unter dem empfohlenen Zug.
-
-Der Dienst ruft Azure selbst auf (`Code/azure_lage.py`), mit denselben
-24 Merkmalen wie beim Training (`azure_ml/merkmale.py`). Der Schlüssel bleibt
-auf dem Server:
-
-| Wo | Schlüssel |
-|---|---|
-| lokal | Datei `azure_ml/endpoint_key.txt` (in `.gitignore`) oder Umgebungsvariable `AZURE_ML_KEY` |
-| render.com | Dashboard → Service → **Environment** → `AZURE_ML_KEY` |
-
-Ohne Schlüssel antwortet `/lage` mit 503 und die Zeile verschwindet. Ist der
-Endpoint in Azure gelöscht, kommt 502 und die Seite zeigt «gerade nicht
-verfügbar». Der Rest des Dienstes läuft in beiden Fällen normal weiter. Der
-Endpoint kostet rund 0.14 $ pro Stunde, solange er läuft. Training, Daten und
-Anleitung stehen in `azure_ml/ANLEITUNG.md`.
-
-## Oberflächen
-
-| Adresse | Zweck |
-|---|---|
-| `/` | Stellung von Hand setzen und den besten Zug berechnen lassen. Eine Figur antippen zeigt ihre regelkonformen Züge — inklusive Fesselung und der Regel, dass der König nicht ins Schach ziehen darf. |
-| `/spielen` | Eine ganze Partie gegen die gewählte Modellversion spielen, mit Farbwahl, Zugliste und Zurücknehmen. |
-| `/test` | Prüfstand: Teststellungen, Turnier aller Versionen und jede Partie mit Stockfish-Bewertung jedes Zuges (siehe [Prüfstand](#prüfstand-test)). |
-| `/cheat` | Engine-Test: Die Engine spielt eine Farbe, die Gegenzüge gibt man von Hand ein (Ziehen oder Klicken). Ihren Zug kann man zurücknehmen und selbst einen anderen setzen. Unter dem Brett die Bewertung von Stockfish (nur lokal) und von Azure ML. Die ganze Zugfolge geht an den Server, deshalb greift hier auch die Wiederholungsregel ab v6. |
-
-Der Versionswähler zeigt zu jeder Version, wie viele Halbzüge sie vorausrechnet.
-Ab Tiefe 2 erscheint im Ergebnis zusätzlich die **erwartete Folge**, also womit
-die Engine nach ihrem Zug rechnet. Das macht nachvollziehbar, warum sie einen
-Zug spielt — etwa ein Schach, das erst zwei Halbzüge später einen Turm gewinnt.
-| `/docs` | Automatisch erzeugte API-Dokumentation |
-
-Der Server hält dabei **keine Partie im Speicher**. Der Browser schickt die
-Stellung als FEN mit und bekommt die neue zurück. Dadurch braucht es weder
-Sitzungen noch eine Datenbank, und der Dienst verträgt Neustarts und mehrere
-Instanzen — Voraussetzung für render.com und später Azure.
-
-## Modellversionen
-
-Die Vollpartien-Modelle sind versioniert, jede Version ist eine eigene Datei und
-wird nie überschrieben. Das Manifest `models/registry.json` hält fest, was eine
-Version ausmacht: Episodenzahl, Elternversion, Datum und gemessene Resultate.
-
-```bash
-python -m Code.rl.registry                  # Versionen anzeigen
-python -m Code.rl.registry --activate v1    # Rollback auf eine ältere Version
-```
-
-Umgeschaltet wird auf zwei Ebenen. Global über den Eintrag `active` im Manifest,
-und **pro Anfrage** über das Feld `version`. Das zweite erlaubt den direkten
-Vergleich: dieselbe Stellung von v1 und v2 rechnen lassen, ohne Neustart. In der
-Grundstellung empfiehlt v1 `b3`, v2 dagegen `e4` — der Lernfortschritt ist so
-unmittelbar sichtbar.
-
-**Eine Version ist Netz und Suchtiefe.** Jeder Eintrag hat das Feld
-`search_depth`: wie viele Halbzüge die Engine mit diesem Netz vorausrechnet.
-Erst beides zusammen legt fest, wie eine Version spielt.
-
-| Version | Netz | Vorausschau | Was sie zeigt |
-|---|---|---|---|
-| v1 | `full_v1.npz` | 1 Halbzug | erster Lauf mit Reward Shaping |
-| v2 | `full_v2.npz` | 1 Halbzug | längeres Training, Zufallseröffnungen |
-| v3 | `full_v3.npz` | 1 Halbzug | breiteres Netz, längere Partien |
-| v4 | `full_v3.npz` | **2 Halbzüge** + Ruhesuche | was die Suche **allein** bringt, ohne neues Training |
-| v5 | `full_v5.npz` | **2 Halbzüge** + Ruhesuche | was **Lernen mit Suche** (TD-Leaf) bringt: Netz von v3, 200 Partien mit 4 Halbzügen weitertrainiert |
-| v6 | `full_v5.npz` | 2 Halbzüge + Ruhesuche, **korrigierte Suche** | was zwei Fehlerkorrekturen allein bringen: Matt gewinnt immer, Wiederholung gilt als Remis (siehe [v6](#matt-und-wiederholung-v6)) |
-| v8 | `full_v8.npz` | 2 Halbzüge + Ruhesuche, korrigierte Suche | was **Training so tief wie das Spiel** bringt: Netz von v6, auf Azure ML 1000 Partien mit 2 Halbzügen weitertrainiert (siehe [v8](#training-so-tief-wie-das-spiel-v8)) |
-| v9 | `full_v9.npz` | 2 Halbzüge + Ruhesuche, korrigierte Suche | was **längeres Training mit Ausscheidung** bringt: Netz von v8, auf Azure ML 3000 weitere Partien, Sieger aus sechs Varianten, auf neuen Eröffnungen nachgemessen (siehe [v9](#weitertrainieren-ab-v8-v9)) |
-| v10 | `full_v9.npz` | wie v9, dazu **Eröffnungsbuch** | was Eröffnungstheorie bringt; nur lokal (siehe [Schachtheorie](#schachtheorie-v10-v101-und-v102)) |
-| v10.1 | `full_v9.npz` | wie v9, dazu **Endspieltabellen** | was perfektes Endspiel bis fünf Steine bringt; nur lokal |
-| v10.2 | `full_v9.npz` | wie v9, dazu Buch und Tabellen | beides zusammen; nur lokal |
-| v11 | `full_v9.npz` | **3 Halbzüge**, schnelle Suche | was ein Halbzug mehr bringt; nur lokal (siehe [Messlatte](#messlatte-und-mehr-tiefe-v11-und-v111)) |
-| v11.1 | `full_v9.npz` | **4 Halbzüge**, schnelle Suche | was zwei Halbzüge mehr bringen; nur lokal |
-
-Eine Version v7 gibt es nicht: Der Name gehört zu den Versuchen, die schwächer
-waren als v6 (siehe [v7 und v7b](#v7-und-v7b-weitertrainieren-macht-v6-nicht-besser)).
-
-Ab v6 gehören auch die **Korrekturen der Suche** zur Version (Felder `cap` und
-`repetition_draw` im Manifest). Fehlen sie, rechnet die Suche bitgenau wie bei
-v1 bis v5. v6 verwendet absichtlich dieselbe Netzdatei wie v5 — wie v4 und v3.
-
-v1 bis v3 rechnen fest einen Halbzug voraus und spielen damit **genau wie vor
-dem Einbau der Suche** — abgesichert durch einen Test gegen eine vorher
-aufgenommene Referenz (siehe [Tests](#tests)). Einen freien Tiefe-Regler gibt es
-deshalb bewusst nicht: Eine Version soll einen festen, nachvollziehbaren Stand
-des Projekts zeigen. v4 verwendet absichtlich dieselbe Netzdatei wie v3; so
-trennt der Vergleich v3 gegen v4 sauber, was die Suche beiträgt und was das
-Lernen.
-
-Eine neue Version wird eingetragen mit
-
-```bash
-python -m Code.rl.registry --register v5 --file full_v5.npz --episodes 3000 \
-    --parent v3 --depth 2 --keep-active --notes "..."
-```
-
-`--keep-active` trägt nur ein, ohne umzuschalten — aktiviert wird erst, wenn
-die Messung zeigt, dass die neue Version besser spielt.
-
-**Aktiv ist seit dem 16. November 2026 v9.** Es schlägt v8 direkt (66
-Punkteprozent, auch auf 400 neuen Eröffnungen), holt gegen Stockfish 68 statt
-55 Punkteprozent und führt im Prüfstand in allen drei Teilen (siehe
-[v9](#weitertrainieren-ab-v8-v9)). Davor war vom 11. November an v8 aktiv
-(siehe [Training so tief wie das Spiel](#training-so-tief-wie-das-spiel-v8)),
-vom 27. Oktober an v6, vom 15. Oktober an v5. Alle älteren Versionen bleiben
-über den Versionswähler erreichbar.
-
-Die Endspielmodelle sind bewusst **nicht** versioniert. Sie lösen eine feste
-Aufgabe und ändern sich nicht mehr; bei genau drei Figuren antworten immer sie,
-mit einem Halbzug Vorausschau wie im Training.
-
----
-
-# Prüfstand (`/test`)
-
-Jede Version durchläuft vor dem Release dieselbe Prüfung, und das Ergebnis ist
-öffentlich unter `/test` einsehbar. Die Seite beantwortet drei Fragen: Wie gut
-löst eine Version taktische Aufgaben? Wie schneidet sie gegen die anderen
-Versionen ab? Und wo genau macht sie ihre Fehler?
-
-**Teststellungen.** 50 Stellungen mit genau einem klar besten Zug
-(`testbench/stellungen.json`): 15 Matt, 20 Gewinn, 15 Verteidigung, gemischt
-aus Eröffnung, Mittelspiel und Endspiel. Sie stammen aus Partien von Stockfish
-gegen sich selbst auf Elo 1320 — bewusst nicht aus eigenen Partien, damit keine
-Version im Vorteil ist — und wurden von Stockfish ohne Begrenzung mit Tiefe 18
-bestätigt: Der beste Zug liegt mindestens 25 Prozentpunkte Gewinnerwartung vor
-dem zweitbesten. Die Stellungen wurden einmal erzeugt und werden nie mehr
-verändert; jede Version bekommt dieselben.
-
-**Turnier.** Jede Version spielt gegen jede 10 Partien: 5 feste Eröffnungen
-(Italienisch, Sizilianisch, Französisch, Damengambit, Englisch), je einmal mit
-jeder Farbe. Gezogen wird über dieselbe Funktion wie auf der Webseite
-(`main.choose_move`), also mit der Suchtiefe der Version und den
-Endspiel-Spezialisten. Abbruch nach 300 Halbzügen, dreifacher Wiederholung oder
-der 50-Züge-Regel.
-
-**Zugbewertung wie bei chess.com.** Stockfish 19 analysiert jede Stellung jeder
-Partie mit Tiefe 14. Die Bewertung wird in die Gewinnerwartung der Partei am Zug
-umgerechnet (0 bis 1, Formel von Lichess), und was ein Zug davon verliert,
-bestimmt seine Klasse — mit den Schwellen, die chess.com für sein
-Expected-Points-Modell nennt:
-
-| Klasse | Bedingung |
-|---|---|
-| Brillant `!!` | bester Zug, der eine Figur opfert; danach nicht verloren, vorher nicht ohnehin gewonnen |
-| Grossartig `!` | bester Zug, und jeder andere wäre mindestens 20 Punkte schlechter |
-| Bester Zug `★` | Stockfishs erste Wahl |
-| Ausgezeichnet | Verlust unter 2 Prozentpunkten |
-| Gut | unter 5 |
-| Ungenauigkeit `?!` | 5 bis 10 |
-| Verpasst `✗` | ab 10, obwohl ein Matt möglich war oder der Gegner eben einen Fehler gemacht hatte |
-| Fehler `?` | 10 bis 20 |
-| Patzer `??` | ab 20 |
-| Erzwungen, Eröffnung | nur ein legaler Zug bzw. vorgegebener Eröffnungszug |
-
-Pro Partie und Seite kommt eine Genauigkeit dazu (Formel von Lichess je Zug,
-gemittelt). Die exakten Formeln von chess.com sind nicht öffentlich; die
-Schwellen sind übernommen, die Umrechnung in Gewinnerwartung und die Genauigkeit
-folgen den veröffentlichten Formeln von Lichess.
-
-**Die Seite.** Übersicht mit Rangliste, Kreuztabelle und Legende; eine Tabelle
-der Teststellungen (Klick zeigt Stellung, Lösung und die Antwort jeder Version);
-die Partienliste mit Filter nach Paarung. Ein Klick auf eine Partie öffnet die
-Analyse: Brett mit Bewertungsbalken, jeder Zug mit seiner Klasse, der bessere
-Zug als Pfeil, Gewinnerwartung vorher und nachher. Durch die Partie geht es mit
-den Pfeiltasten, `Pos1`/`Ende` oder per Klick in die Zugliste. Jede Ansicht hat
-eine eigene Adresse (`/test#partie=v5-v4-1&zug=23`), lässt sich also verlinken,
-und die Zurück-Taste des Browsers funktioniert.
-
-### Ablauf vor jedem Release
-
-Stockfish läuft nicht auf render.com — er ist über 100 MB gross und viel zu
-rechenintensiv für 0.1 CPU. Der Prüfstand rechnet deshalb lokal, und der Dienst
-liefert nur den fertigen Bericht aus (`testbench/bericht.json`, gzip-komprimiert).
-
-```bash
-python -m Code.rl.testbench                        # vor jedem Release
-python -m Code.rl.testbench --generate-positions   # nur einmal, hat schon stattgefunden
-```
-
-Gerechnet wird nur, was fehlt. Jedes Ergebnis trägt einen Schlüssel aus dem
-Fingerabdruck der Netzdatei und der Suchtiefe; kommt eine Version dazu, laufen
-nur ihre 50 Teststellungen und ihre Partien gegen die anderen.
-
-Damit das nicht vergessen geht, gibt es eine **Release-Sperre**: Der Test
-`test_pruefbericht_passt_zur_registry` schlägt fehl, sobald eine Version in der
-Registry steht, die der Bericht nicht abdeckt — oder deren Netz oder Suchtiefe
-sich seit der Prüfung geändert hat. Eine neue Version lässt sich so nicht
-unbemerkt ohne Prüfung ausliefern. In der Sprache des DevOps-Zyklus ist der
-Prüfstand die Stufe **Test** zwischen Build und Release.
-
----
-
-# Stellungserkennung
-
-Auf der Analyseseite genügt **Strg+V**: Screenshot einfügen, die Stellung landet
-im Brett, der Zug wird vorgeschlagen. Ziehen und Dateiauswahl gehen auch.
-
-## Das Modell
-
-Der Figurenerkenner stammt aus
-[linrock/chessboard-recognizer](https://github.com/linrock/chessboard-recognizer)
-(MIT) und klassifiziert jedes der 64 Felder einzeln:
-
-```
-32×32×1 Graustufen
-Conv2D(32, 3×3) + ReLU  →  MaxPool 2×2
-Conv2D(64, 3×3) + ReLU  →  MaxPool 2×2
-Conv2D(64, 3×3) + ReLU
-Flatten → Dense(64) + ReLU → Dense(13) + Softmax
-```
-
-122 189 Parameter, 13 Klassen (`1RNBQKPrnbqkp`, Index 0 = leer).
-
-**Ausgeliefert wird es in reinem NumPy**, aus demselben Grund wie beim
-Value-Netz: TensorFlow installiert wäre rund 600 MB und würde die 512-MB-Instanz
-sprengen, die Gewichte allein sind 0.46 MB. TensorFlow kam genau einmal zum
-Einsatz, um die Gewichte aus dem Checkpoint zu lesen, und ist weder im
-Repository noch im Deployment.
-
-Die Faltung läuft über `as_strided` als eine einzige Matrixmultiplikation; eine
-Schleife über Pixel wäre in NumPy um Grössenordnungen langsamer.
-
-Ehrliche Einordnung: Das ist eine **dritte Kategorie** neben dem selbst
-gelernten `V(s)` und dem handgeschriebenen Φ — ein übernommenes Modell, das wir
-anschliessend auf die eigene Domäne nachgezogen haben.
-
-## Das Brett im Bild finden
-
-Ohne diesen Schritt ist die Erkennung unbrauchbar. Die Kacheln entstehen durch
-stures Achteln des Bildes; sobald Rand, Koordinaten oder eine Seitenleiste mit
-drauf sind, liegen die Kachelgrenzen mitten in den Feldern. Gemessen fiel die
-Sicherheit dann von 1.000 auf 0.65, und die Stellung war Unsinn.
-
-Ein erster Versuch über **gleichmässig verteilte Kanten** — ein Brett hat neun
-Gitterlinien je Richtung — scheiterte: Figuren erzeugen zu viele konkurrierende
-Kanten, nur einer von sechs Testfällen stimmte.
-
-Was funktioniert, ist die **Farbe**: Ein digitales Brett besteht aus zwei
-abwechselnden Flächenfarben und ist meist das grösste solche Farbpaar im Bild.
-Das allein genügt aber nicht, weil ein dunkler Rahmen in ähnlicher Farbe den
-Ausschnitt mitwachsen lässt. Deshalb wird jeder Kandidat zusätzlich geprüft, ob
-seine 8×8-Unterteilung wirklich abwechselnd hell und dunkel ist — abgetastet
-wird die **Ecke** jeder Zelle, nicht die Mitte, dort stehen die Figuren.
-
-Damit: 8 von 8 Testfällen, Abweichung 0 bis 1 Pixel, auch bei einem echten
-Screenshot mit 1460×1434 Pixeln.
-
-## Nachtrainiert auf die eigene Domäne
-
-Das übernommene Modell erkannte Lichess-Bretter fehlerfrei, scheiterte aber an
-einem chess.com-Screenshot: 13 von 64 Feldern falsch. Die Fehler waren
-systematisch — 10 davon weisse Figuren, 9 davon auf hellen Feldern. Eine weisse
-Figur auf einem cremefarbenen Feld verschwindet in Graustufen fast.
-
-Besonders unangenehm: Das Modell war **selbstsicher falsch**, Sicherheit 1.00
-für ein leeres Feld, auf dem ein Turm stand. Die Warnschwelle greift dort nicht.
-
-Kontrastnormierung half nicht, andere Farbkanäle auch nicht. Die Information
-fehlte dem Modell, nicht dem Bild.
-
-**Die Trainingsdaten entstanden aus einem einzigen Screenshot.** Die
-Feldhintergründe sind einfarbig, also lassen sich die Figuren als Maske
-freistellen — alle zwölf Typen waren in der Stellung vorhanden. Daraus 500
-Bretter mit zufälligen Belegungen gerendert, Labels per Konstruktion richtig.
-Dazu 220 gerenderte Lichess-Bretter mit bekannten Stellungen. Macht 48 896
-beschriftete Kacheln, ohne eine einzige von Hand zu beschriften.
-
-Drei Entscheidungen gaben den Ausschlag:
-
-**Zufällige statt realistischer Stellungen.** Der Klassifikator sieht jede
-Kachel einzeln, ohne Zusammenhang — Gleichverteilung der zwölf Figurentypen
-hilft ihm mehr als Realismus. Der erste Versuch mit realistischen Stellungen
-lieferte 5 weisse Damen gegen 2467 leere Felder.
-
-**Beide Stile gemischt** gegen katastrophales Vergessen.
-
-**Störungen**: wechselnde Bildgrössen, versetzte Zuschnitte, zufällig markierte
-Felder wie nach einem Zug.
-
-Ergebnis nach 12 Epochen und 90 Sekunden Training:
-
-| | übernommenes Modell | nachtrainiert |
-|---|---|---|
-| chess.com-Screenshot | 51/64 Felder, falsch | **64/64, richtig**, Sicherheit 1.00 |
-| Lichess, 12 Bretter | 12/12, 768/768 Felder | **12/12, 768/768 Felder** |
-| Prüfdatensatz | 76.5 % | **99.74 %** |
-
-Die alte Fassung liegt als `models/tile_classifier_v1.npz` daneben.
-
-## Grenzen
-
-Zwei Dinge kann ein Bild nicht hergeben, sie werden deshalb abgefragt: **wer am
-Zug ist** und ob das Brett **aus Sicht von Schwarz** dargestellt ist. Letzteres
-wird durch Umkehren der 64 Felder gelöst, nicht durch Drehen der
-FEN-Zeichenkette — das wäre wegen der Zifferncodierung subtil fehleranfällig.
-
-Erkennung und Zugberechnung sind **getrennte Endpunkte**. Liefert die Erkennung
-eine unspielbare Stellung, gibt `/recognize` sie trotzdem zurück, mit einem
-Hinweis statt eines Fehlers. Ein Fehler würde die erkannte Stellung verwerfen
-und den Nutzer bei null anfangen lassen; so landet sie im Brett und ist
-nachbesserbar.
-
-Andere Brettdesigns als die beiden trainierten sind ungetestet. Das Verfahren
-lässt sich aber wiederholen: ein Screenshot mit bekannter Stellung genügt, um
-einen weiteren Stil nachzuziehen.
-
----
-
-# Reinforcement Learning
 
 ## Was gelernt wird
 
@@ -1735,3 +1441,346 @@ python -m Code.rl.messlatte --version v11.1 --stufen 1400 1600 1800 2000 --parti
 - Naheliegende Ausbauschritte: gemeinsames Modell für mehrere Endspiele,
   Gymnasium-Wrapper für Vergleiche mit DQN/PPO aus stable-baselines3, und
   Lernkurven-Plots aus den CSV-Dateien für die Dokumentation.
+
+
+## Modellversionen
+
+Die Vollpartien-Modelle sind versioniert, jede Version ist eine eigene Datei und
+wird nie überschrieben. Das Manifest `models/registry.json` hält fest, was eine
+Version ausmacht: Episodenzahl, Elternversion, Datum und gemessene Resultate.
+
+```bash
+python -m Code.rl.registry                  # Versionen anzeigen
+python -m Code.rl.registry --activate v1    # Rollback auf eine ältere Version
+```
+
+Umgeschaltet wird auf zwei Ebenen. Global über den Eintrag `active` im Manifest,
+und **pro Anfrage** über das Feld `version`. Das zweite erlaubt den direkten
+Vergleich: dieselbe Stellung von v1 und v2 rechnen lassen, ohne Neustart. In der
+Grundstellung empfiehlt v1 `b3`, v2 dagegen `e4` — der Lernfortschritt ist so
+unmittelbar sichtbar.
+
+**Eine Version ist Netz und Suchtiefe.** Jeder Eintrag hat das Feld
+`search_depth`: wie viele Halbzüge die Engine mit diesem Netz vorausrechnet.
+Erst beides zusammen legt fest, wie eine Version spielt.
+
+| Version | Netz | Vorausschau | Was sie zeigt |
+|---|---|---|---|
+| v1 | `full_v1.npz` | 1 Halbzug | erster Lauf mit Reward Shaping |
+| v2 | `full_v2.npz` | 1 Halbzug | längeres Training, Zufallseröffnungen |
+| v3 | `full_v3.npz` | 1 Halbzug | breiteres Netz, längere Partien |
+| v4 | `full_v3.npz` | **2 Halbzüge** + Ruhesuche | was die Suche **allein** bringt, ohne neues Training |
+| v5 | `full_v5.npz` | **2 Halbzüge** + Ruhesuche | was **Lernen mit Suche** (TD-Leaf) bringt: Netz von v3, 200 Partien mit 4 Halbzügen weitertrainiert |
+| v6 | `full_v5.npz` | 2 Halbzüge + Ruhesuche, **korrigierte Suche** | was zwei Fehlerkorrekturen allein bringen: Matt gewinnt immer, Wiederholung gilt als Remis (siehe [v6](#matt-und-wiederholung-v6)) |
+| v8 | `full_v8.npz` | 2 Halbzüge + Ruhesuche, korrigierte Suche | was **Training so tief wie das Spiel** bringt: Netz von v6, auf Azure ML 1000 Partien mit 2 Halbzügen weitertrainiert (siehe [v8](#training-so-tief-wie-das-spiel-v8)) |
+| v9 | `full_v9.npz` | 2 Halbzüge + Ruhesuche, korrigierte Suche | was **längeres Training mit Ausscheidung** bringt: Netz von v8, auf Azure ML 3000 weitere Partien, Sieger aus sechs Varianten, auf neuen Eröffnungen nachgemessen (siehe [v9](#weitertrainieren-ab-v8-v9)) |
+| v10 | `full_v9.npz` | wie v9, dazu **Eröffnungsbuch** | was Eröffnungstheorie bringt; nur lokal (siehe [Schachtheorie](#schachtheorie-v10-v101-und-v102)) |
+| v10.1 | `full_v9.npz` | wie v9, dazu **Endspieltabellen** | was perfektes Endspiel bis fünf Steine bringt; nur lokal |
+| v10.2 | `full_v9.npz` | wie v9, dazu Buch und Tabellen | beides zusammen; nur lokal |
+| v11 | `full_v9.npz` | **3 Halbzüge**, schnelle Suche | was ein Halbzug mehr bringt; nur lokal (siehe [Messlatte](#messlatte-und-mehr-tiefe-v11-und-v111)) |
+| v11.1 | `full_v9.npz` | **4 Halbzüge**, schnelle Suche | was zwei Halbzüge mehr bringen; nur lokal |
+
+Eine Version v7 gibt es nicht: Der Name gehört zu den Versuchen, die schwächer
+waren als v6 (siehe [v7 und v7b](#v7-und-v7b-weitertrainieren-macht-v6-nicht-besser)).
+
+Ab v6 gehören auch die **Korrekturen der Suche** zur Version (Felder `cap` und
+`repetition_draw` im Manifest). Fehlen sie, rechnet die Suche bitgenau wie bei
+v1 bis v5. v6 verwendet absichtlich dieselbe Netzdatei wie v5 — wie v4 und v3.
+
+v1 bis v3 rechnen fest einen Halbzug voraus und spielen damit **genau wie vor
+dem Einbau der Suche** — abgesichert durch einen Test gegen eine vorher
+aufgenommene Referenz (siehe [Tests](#tests)). Einen freien Tiefe-Regler gibt es
+deshalb bewusst nicht: Eine Version soll einen festen, nachvollziehbaren Stand
+des Projekts zeigen. v4 verwendet absichtlich dieselbe Netzdatei wie v3; so
+trennt der Vergleich v3 gegen v4 sauber, was die Suche beiträgt und was das
+Lernen.
+
+Eine neue Version wird eingetragen mit
+
+```bash
+python -m Code.rl.registry --register v5 --file full_v5.npz --episodes 3000 \
+    --parent v3 --depth 2 --keep-active --notes "..."
+```
+
+`--keep-active` trägt nur ein, ohne umzuschalten — aktiviert wird erst, wenn
+die Messung zeigt, dass die neue Version besser spielt.
+
+**Aktiv ist seit dem 16. November 2026 v9.** Es schlägt v8 direkt (66
+Punkteprozent, auch auf 400 neuen Eröffnungen), holt gegen Stockfish 68 statt
+55 Punkteprozent und führt im Prüfstand in allen drei Teilen (siehe
+[v9](#weitertrainieren-ab-v8-v9)). Davor war vom 11. November an v8 aktiv
+(siehe [Training so tief wie das Spiel](#training-so-tief-wie-das-spiel-v8)),
+vom 27. Oktober an v6, vom 15. Oktober an v5. Alle älteren Versionen bleiben
+über den Versionswähler erreichbar.
+
+Die Endspielmodelle sind bewusst **nicht** versioniert. Sie lösen eine feste
+Aufgabe und ändern sich nicht mehr; bei genau drei Figuren antworten immer sie,
+mit einem Halbzug Vorausschau wie im Training.
+
+---
+
+## Prüfstand (`/test`)
+
+Jede Version durchläuft vor dem Release dieselbe Prüfung, und das Ergebnis ist
+öffentlich unter `/test` einsehbar. Die Seite beantwortet drei Fragen: Wie gut
+löst eine Version taktische Aufgaben? Wie schneidet sie gegen die anderen
+Versionen ab? Und wo genau macht sie ihre Fehler?
+
+**Teststellungen.** 50 Stellungen mit genau einem klar besten Zug
+(`testbench/stellungen.json`): 15 Matt, 20 Gewinn, 15 Verteidigung, gemischt
+aus Eröffnung, Mittelspiel und Endspiel. Sie stammen aus Partien von Stockfish
+gegen sich selbst auf Elo 1320 — bewusst nicht aus eigenen Partien, damit keine
+Version im Vorteil ist — und wurden von Stockfish ohne Begrenzung mit Tiefe 18
+bestätigt: Der beste Zug liegt mindestens 25 Prozentpunkte Gewinnerwartung vor
+dem zweitbesten. Die Stellungen wurden einmal erzeugt und werden nie mehr
+verändert; jede Version bekommt dieselben.
+
+**Turnier.** Jede Version spielt gegen jede 10 Partien: 5 feste Eröffnungen
+(Italienisch, Sizilianisch, Französisch, Damengambit, Englisch), je einmal mit
+jeder Farbe. Gezogen wird über dieselbe Funktion wie auf der Webseite
+(`main.choose_move`), also mit der Suchtiefe der Version und den
+Endspiel-Spezialisten. Abbruch nach 300 Halbzügen, dreifacher Wiederholung oder
+der 50-Züge-Regel.
+
+**Zugbewertung wie bei chess.com.** Stockfish 19 analysiert jede Stellung jeder
+Partie mit Tiefe 14. Die Bewertung wird in die Gewinnerwartung der Partei am Zug
+umgerechnet (0 bis 1, Formel von Lichess), und was ein Zug davon verliert,
+bestimmt seine Klasse — mit den Schwellen, die chess.com für sein
+Expected-Points-Modell nennt:
+
+| Klasse | Bedingung |
+|---|---|
+| Brillant `!!` | bester Zug, der eine Figur opfert; danach nicht verloren, vorher nicht ohnehin gewonnen |
+| Grossartig `!` | bester Zug, und jeder andere wäre mindestens 20 Punkte schlechter |
+| Bester Zug `★` | Stockfishs erste Wahl |
+| Ausgezeichnet | Verlust unter 2 Prozentpunkten |
+| Gut | unter 5 |
+| Ungenauigkeit `?!` | 5 bis 10 |
+| Verpasst `✗` | ab 10, obwohl ein Matt möglich war oder der Gegner eben einen Fehler gemacht hatte |
+| Fehler `?` | 10 bis 20 |
+| Patzer `??` | ab 20 |
+| Erzwungen, Eröffnung | nur ein legaler Zug bzw. vorgegebener Eröffnungszug |
+
+Pro Partie und Seite kommt eine Genauigkeit dazu (Formel von Lichess je Zug,
+gemittelt). Die exakten Formeln von chess.com sind nicht öffentlich; die
+Schwellen sind übernommen, die Umrechnung in Gewinnerwartung und die Genauigkeit
+folgen den veröffentlichten Formeln von Lichess.
+
+**Die Seite.** Übersicht mit Rangliste, Kreuztabelle und Legende; eine Tabelle
+der Teststellungen (Klick zeigt Stellung, Lösung und die Antwort jeder Version);
+die Partienliste mit Filter nach Paarung. Ein Klick auf eine Partie öffnet die
+Analyse: Brett mit Bewertungsbalken, jeder Zug mit seiner Klasse, der bessere
+Zug als Pfeil, Gewinnerwartung vorher und nachher. Durch die Partie geht es mit
+den Pfeiltasten, `Pos1`/`Ende` oder per Klick in die Zugliste. Jede Ansicht hat
+eine eigene Adresse (`/test#partie=v5-v4-1&zug=23`), lässt sich also verlinken,
+und die Zurück-Taste des Browsers funktioniert.
+
+#### Ablauf vor jedem Release
+
+Stockfish läuft nicht auf render.com — er ist über 100 MB gross und viel zu
+rechenintensiv für 0.1 CPU. Der Prüfstand rechnet deshalb lokal, und der Dienst
+liefert nur den fertigen Bericht aus (`testbench/bericht.json`, gzip-komprimiert).
+
+```bash
+python -m Code.rl.testbench                        # vor jedem Release
+python -m Code.rl.testbench --generate-positions   # nur einmal, hat schon stattgefunden
+```
+
+Gerechnet wird nur, was fehlt. Jedes Ergebnis trägt einen Schlüssel aus dem
+Fingerabdruck der Netzdatei und der Suchtiefe; kommt eine Version dazu, laufen
+nur ihre 50 Teststellungen und ihre Partien gegen die anderen.
+
+Damit das nicht vergessen geht, gibt es eine **Release-Sperre**: Der Test
+`test_pruefbericht_passt_zur_registry` schlägt fehl, sobald eine Version in der
+Registry steht, die der Bericht nicht abdeckt — oder deren Netz oder Suchtiefe
+sich seit der Prüfung geändert hat. Eine neue Version lässt sich so nicht
+unbemerkt ohne Prüfung ausliefern. In der Sprache des DevOps-Zyklus ist der
+Prüfstand die Stufe **Test** zwischen Build und Release.
+
+---
+
+# Teil C: Gemeinsam genutzt
+
+## Oberflächen
+
+| Adresse | Zweck |
+|---|---|
+| `/` | Stellung von Hand setzen und den besten Zug berechnen lassen. Eine Figur antippen zeigt ihre regelkonformen Züge — inklusive Fesselung und der Regel, dass der König nicht ins Schach ziehen darf. |
+| `/spielen` | Eine ganze Partie gegen die gewählte Modellversion spielen, mit Farbwahl, Zugliste und Zurücknehmen. |
+| `/test` | Prüfstand: Teststellungen, Turnier aller Versionen und jede Partie mit Stockfish-Bewertung jedes Zuges (siehe [Prüfstand](#prüfstand-test)). |
+| `/cheat` | Engine-Test: Die Engine spielt eine Farbe, die Gegenzüge gibt man von Hand ein (Ziehen oder Klicken). Ihren Zug kann man zurücknehmen und selbst einen anderen setzen. Unter dem Brett die Bewertung von Stockfish (nur lokal) und von Azure ML. Die ganze Zugfolge geht an den Server, deshalb greift hier auch die Wiederholungsregel ab v6. |
+| `/docs` | Automatisch erzeugte API-Dokumentation |
+
+Der Versionswähler zeigt zu jeder Version, wie viele Halbzüge sie vorausrechnet.
+Ab Tiefe 2 erscheint im Ergebnis zusätzlich die **erwartete Folge**, also womit
+die Engine nach ihrem Zug rechnet. Das macht nachvollziehbar, warum sie einen
+Zug spielt — etwa ein Schach, das erst zwei Halbzüge später einen Turm gewinnt.
+
+Der Server hält dabei **keine Partie im Speicher**. Der Browser schickt die
+Stellung als FEN mit und bekommt die neue zurück. Dadurch braucht es weder
+Sitzungen noch eine Datenbank, und der Dienst verträgt Neustarts und mehrere
+Instanzen — Voraussetzung für render.com und später Azure.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests/ -q
+```
+
+294 Tests, rund eine Minute, ohne Netzzugriff. Sie laufen bei jedem Push auch
+in GitHub Actions unter Linux (siehe [Supply-Chain-Prüfung](#supply-chain-prüfung-aufgabe-31)). Geprüft wird bewusst **nicht**
+die Spielstärke — die schwankt und lässt sich nicht sinnvoll festnageln.
+Die Tests für AI Operations prüfen die Guardrail-Regeln
+(`test_guardrail_regeln.py`), die Prüfsummen (`test_hashes.py`) und die
+Anbindung an Azure ML (`test_azure_lage.py`). Die übrigen prüfen die Engine aus
+Teil B und die Stellungserkennung.
+Bei der Engine werden die Rechenregeln geprüft, bei denen ein Fehler **still** passiert:
+
+- Vorzeichen und Perspektive (Negamax, gespiegelte Brettkodierung)
+- Φ ist an Endstellungen null und bleibt betragsmässig unter dem Siegwert
+- die statische Abtauschbewertung an bekannten Fällen
+- Net2Net verbreitert funktionserhaltend
+- die Kachelreihenfolge beginnt oben links — sonst steht jede FEN auf dem Kopf
+- die Erkennung auf **beiden** Brettstilen, mit und ohne Rand
+- **v1 bis v3 antworten wie vor dem Einbau der Suche** (siehe unten)
+- die Suche rechnet wie eine Minimax-Suche ohne jede Abkürzung
+- der Suchwert passt zur Stellung am Ende der Hauptvariante — darauf baut
+  TD-Leaf auf
+- Matt in zwei wird mit drei Halbzügen gefunden, die Springergabel mit zwei
+- ein Training lässt sich anhalten und fortsetzen, ohne dass Optimierer oder
+  Protokoll etwas verlieren
+- ab v6: ein vorhandenes Matt gewinnt immer (an der Diagnosestellung, in der v5
+  es übersah), eine Wiederholung gilt als exaktes Remis, und v1 bis v5 rechnen
+  weiterhin ohne diese Korrekturen (`tests/test_korrekturen.py`)
+
+Der Test zu v1 bis v3 ist der wichtigste der neuen. Vor jeder Änderung an der
+Zugwahl wurden zwei Referenzen aufgenommen (`tests/fixtures/`): die Antworten
+von v1, v2 und v3 auf 40 Stellungen — Zug **und** Bewertung — sowie Φ auf 611
+Stellungen. Züge werden exakt verglichen, Bewertungen bis auf Rundungsrauschen
+(höchstens 1e-6 Abweichung): Die Referenzen stammen von Windows, und unter Linux
+in GitHub Actions rechnen NumPy und die Mathe-Bibliothek je nach Prozessor in
+anderer Reihenfolge, gemessen bis 7e-9 beim Netz und 2e-17 bei Φ. Eine echte
+Änderung läge um Grössenordnungen darüber. Wer in der Oberfläche v3 wählt, bekommt also nachweislich dieselbe
+Engine wie vorher, obwohl Φ und die Brettkodierung darunter neu geschrieben
+wurden.
+
+Bei der Erkennung schlägt der Test auf beiden Brettstilen an, wenn ein
+Nachtraining die ursprüngliche Fähigkeit zerstört hat. Das wäre sonst erst
+aufgefallen, wenn jemand einen Lichess-Screenshot einfügt.
+
+## Stellungserkennung
+
+Auf der Analyseseite genügt **Strg+V**: Screenshot einfügen, die Stellung landet
+im Brett, der Zug wird vorgeschlagen. Ziehen und Dateiauswahl gehen auch.
+
+### Das Modell
+
+Der Figurenerkenner stammt aus
+[linrock/chessboard-recognizer](https://github.com/linrock/chessboard-recognizer)
+(MIT) und klassifiziert jedes der 64 Felder einzeln:
+
+```
+32×32×1 Graustufen
+Conv2D(32, 3×3) + ReLU  →  MaxPool 2×2
+Conv2D(64, 3×3) + ReLU  →  MaxPool 2×2
+Conv2D(64, 3×3) + ReLU
+Flatten → Dense(64) + ReLU → Dense(13) + Softmax
+```
+
+122 189 Parameter, 13 Klassen (`1RNBQKPrnbqkp`, Index 0 = leer).
+
+**Ausgeliefert wird es in reinem NumPy**, aus demselben Grund wie beim
+Value-Netz: TensorFlow installiert wäre rund 600 MB und würde die 512-MB-Instanz
+sprengen, die Gewichte allein sind 0.46 MB. TensorFlow kam genau einmal zum
+Einsatz, um die Gewichte aus dem Checkpoint zu lesen, und ist weder im
+Repository noch im Deployment.
+
+Die Faltung läuft über `as_strided` als eine einzige Matrixmultiplikation; eine
+Schleife über Pixel wäre in NumPy um Grössenordnungen langsamer.
+
+Ehrliche Einordnung: Das ist eine **dritte Kategorie** neben dem selbst
+gelernten `V(s)` und dem handgeschriebenen Φ — ein übernommenes Modell, das wir
+anschliessend auf die eigene Domäne nachgezogen haben.
+
+### Das Brett im Bild finden
+
+Ohne diesen Schritt ist die Erkennung unbrauchbar. Die Kacheln entstehen durch
+stures Achteln des Bildes; sobald Rand, Koordinaten oder eine Seitenleiste mit
+drauf sind, liegen die Kachelgrenzen mitten in den Feldern. Gemessen fiel die
+Sicherheit dann von 1.000 auf 0.65, und die Stellung war Unsinn.
+
+Ein erster Versuch über **gleichmässig verteilte Kanten** — ein Brett hat neun
+Gitterlinien je Richtung — scheiterte: Figuren erzeugen zu viele konkurrierende
+Kanten, nur einer von sechs Testfällen stimmte.
+
+Was funktioniert, ist die **Farbe**: Ein digitales Brett besteht aus zwei
+abwechselnden Flächenfarben und ist meist das grösste solche Farbpaar im Bild.
+Das allein genügt aber nicht, weil ein dunkler Rahmen in ähnlicher Farbe den
+Ausschnitt mitwachsen lässt. Deshalb wird jeder Kandidat zusätzlich geprüft, ob
+seine 8×8-Unterteilung wirklich abwechselnd hell und dunkel ist — abgetastet
+wird die **Ecke** jeder Zelle, nicht die Mitte, dort stehen die Figuren.
+
+Damit: 8 von 8 Testfällen, Abweichung 0 bis 1 Pixel, auch bei einem echten
+Screenshot mit 1460×1434 Pixeln.
+
+### Nachtrainiert auf die eigene Domäne
+
+Das übernommene Modell erkannte Lichess-Bretter fehlerfrei, scheiterte aber an
+einem chess.com-Screenshot: 13 von 64 Feldern falsch. Die Fehler waren
+systematisch — 10 davon weisse Figuren, 9 davon auf hellen Feldern. Eine weisse
+Figur auf einem cremefarbenen Feld verschwindet in Graustufen fast.
+
+Besonders unangenehm: Das Modell war **selbstsicher falsch**, Sicherheit 1.00
+für ein leeres Feld, auf dem ein Turm stand. Die Warnschwelle greift dort nicht.
+
+Kontrastnormierung half nicht, andere Farbkanäle auch nicht. Die Information
+fehlte dem Modell, nicht dem Bild.
+
+**Die Trainingsdaten entstanden aus einem einzigen Screenshot.** Die
+Feldhintergründe sind einfarbig, also lassen sich die Figuren als Maske
+freistellen — alle zwölf Typen waren in der Stellung vorhanden. Daraus 500
+Bretter mit zufälligen Belegungen gerendert, Labels per Konstruktion richtig.
+Dazu 220 gerenderte Lichess-Bretter mit bekannten Stellungen. Macht 48 896
+beschriftete Kacheln, ohne eine einzige von Hand zu beschriften.
+
+Drei Entscheidungen gaben den Ausschlag:
+
+**Zufällige statt realistischer Stellungen.** Der Klassifikator sieht jede
+Kachel einzeln, ohne Zusammenhang — Gleichverteilung der zwölf Figurentypen
+hilft ihm mehr als Realismus. Der erste Versuch mit realistischen Stellungen
+lieferte 5 weisse Damen gegen 2467 leere Felder.
+
+**Beide Stile gemischt** gegen katastrophales Vergessen.
+
+**Störungen**: wechselnde Bildgrössen, versetzte Zuschnitte, zufällig markierte
+Felder wie nach einem Zug.
+
+Ergebnis nach 12 Epochen und 90 Sekunden Training:
+
+| | übernommenes Modell | nachtrainiert |
+|---|---|---|
+| chess.com-Screenshot | 51/64 Felder, falsch | **64/64, richtig**, Sicherheit 1.00 |
+| Lichess, 12 Bretter | 12/12, 768/768 Felder | **12/12, 768/768 Felder** |
+| Prüfdatensatz | 76.5 % | **99.74 %** |
+
+Die alte Fassung liegt als `models/tile_classifier_v1.npz` daneben.
+
+### Grenzen
+
+Zwei Dinge kann ein Bild nicht hergeben, sie werden deshalb abgefragt: **wer am
+Zug ist** und ob das Brett **aus Sicht von Schwarz** dargestellt ist. Letzteres
+wird durch Umkehren der 64 Felder gelöst, nicht durch Drehen der
+FEN-Zeichenkette — das wäre wegen der Zifferncodierung subtil fehleranfällig.
+
+Erkennung und Zugberechnung sind **getrennte Endpunkte**. Liefert die Erkennung
+eine unspielbare Stellung, gibt `/recognize` sie trotzdem zurück, mit einem
+Hinweis statt eines Fehlers. Ein Fehler würde die erkannte Stellung verwerfen
+und den Nutzer bei null anfangen lassen; so landet sie im Brett und ist
+nachbesserbar.
+
+Andere Brettdesigns als die beiden trainierten sind ungetestet. Das Verfahren
+lässt sich aber wiederholen: ein Screenshot mit bekannter Stellung genügt, um
+einen weiteren Stil nachzuziehen.
+
+---
