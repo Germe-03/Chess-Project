@@ -43,7 +43,8 @@ def verlauf(root: Path = ROOT) -> str:
     return subprocess.run(  # nosec B603 B607 # fester Befehl ohne Shell und ohne Benutzereingabe
         ["git", "log", "--all", "-p", "--no-color", "--text",
          "--format=@@COMMIT %h", "--", ".",
-         ":(exclude)*.npz", ":(exclude)*.png", ":(exclude)*.ico"],
+         ":(exclude)*.npz", ":(exclude)*.png", ":(exclude)*.ico",
+         ":(exclude)*.mp4", ":(exclude)*.pdf", ":(exclude)*.docx"],
         cwd=root, capture_output=True, text=True, encoding="utf-8",
         errors="replace", check=True,
     ).stdout

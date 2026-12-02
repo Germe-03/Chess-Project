@@ -37,3 +37,6 @@ theorie/
 
 # Schlüssel für den Guardrail-Dienst (Projektaufgabe 3.1), nie ins Repo
 security/guardrail/guardrail_key.txt
+
+# Abgabe AI Ops: alte Fassungen, Entwürfe und Coaching-Notizen nur lokal
+abgabe/archiv/

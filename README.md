@@ -84,6 +84,7 @@ azure_ml/            Projektaufgabe 2: Merkmale, Datensatz, Notebook für Azure 
 ops/                 Projektaufgabe 3: Prüfsummen, Schlüssel-Suche, Guardrail-Werkzeuge
 security/            Guardrail-Regeln und Berichte der Supply-Chain-Prüfung
 .github/             GitHub Actions (Supply-Chain-Prüfung) und Dependabot
+abgabe/              Projektarbeit AI Operations (Word, PDF) und Screenvideos (videos/)
 tests/               Testsuite (pytest), kommt ohne Netzzugriff aus
 testbench/           Prüfstand: die 50 Teststellungen und der Bericht für /test
 logs/                Trainingsprotokolle (nicht im Repo)
@@ -158,7 +159,7 @@ python-multipart verarbeiten. Fünf Prüfungen decken das ab:
 | Eigener Code (SAST) | Bandit | `python -m bandit -r Code azure_ml ops -c pyproject.toml` |
 | Schlüssel in den Dateien | detect-secrets | `git ls-files -z \| xargs -0 detect-secrets-hook --baseline .secrets.baseline` |
 | Schlüssel im ganzen Git-Verlauf | eigenes Skript | `python -m ops.schluessel_suche` |
-| Modelldateien unverändert | SHA-256-Prüfsummen | `python -m ops.hashes --verify` |
+| Modelle, Daten und Guardrail-Regeln unverändert | SHA-256-Prüfsummen | `python -m ops.hashes --verify` |
 
 **Automatisch:** `.github/workflows/supply-chain.yml` führt alle fünf Prüfungen
 und die Tests aus: bei jedem Push auf `main`, bei Pull Requests, jeden Montag um
@@ -182,9 +183,9 @@ GitHub Actions vor.
 - **Schlüssel:** keine Funde in den Dateien und im Verlauf. Der Azure-Schlüssel
   wurde nie committet; er liegt lokal in `azure_ml/endpoint_key.txt`
   (`.gitignore`) und auf render.com als Umgebungsvariable.
-- **Modelle:** `models/SHA256SUMS` hält die Prüfsummen von 12 Dateien fest.
+- **Artefakte:** `models/SHA256SUMS` hält die Prüfsummen von 18 Dateien fest: Modelle, Prüfstellungen, Trainings- und Testdaten für Azure ML und die Guardrail-Regeln (laut Vorlesung gehören auch Datensätze und Guardrail-Konfigurationen zu den Artefakten).
   `.gitattributes` verhindert, dass Git unter Windows Zeilenenden umwandelt;
-  sonst stimmten die Prüfsummen unter Linux nicht. Nach jedem neuen Modell
+  sonst stimmten die Prüfsummen unter Linux nicht. Nach jedem neuen Modell, neuen Daten oder geänderten Guardrail-Regeln
   `python -m ops.hashes --write` ausführen, sonst schlägt die Prüfung an –
   gewollt, denn genau so fällt eine ausgetauschte Datei auf.
 - **Kein Container-Scan:** render.com baut die Python-Umgebung direkt, ohne
@@ -195,9 +196,11 @@ GitHub Actions vor.
 Beim Debuggen mit einem LLM gelangen leicht Schlüssel in den Prompt: der
 Azure-ML-Schlüssel, ein GitHub-Token, der Deploy-Hook von render.com
 (OWASP LLM02, Sensitive Information Disclosure). Die Guardrail läuft im
-Anonymizer des Moduls (`https://guardrail.romanbrun.ch`) zwischen Eingabe und
-dem Modell `azure_ai/gpt-oss-120b`. Die acht Regeln stehen versioniert in
-`security/guardrail/regeln.json`, im Format der API des Dienstes:
+Anonymizer des Moduls (`https://guardrail.romanbrun.ch`) zwischen Jan.AI und
+dem Modell `azure_ai/gpt-oss-120b` (Jan: OpenAI-kompatibler Provider, Base URL
+`https://guardrail.romanbrun.ch/v1`, persönlicher `ano_…`-Key). Die acht Regeln
+sind im Dienst unter «Meine Guardrail» eingetragen und stehen versioniert in
+`security/guardrail/regeln.json`, im Format des Dienstes:
 
 | Regeln | Aktion |
 |---|---|
@@ -207,22 +210,16 @@ dem Modell `azure_ai/gpt-oss-120b`. Die acht Regeln stehen versioniert in
 ```bash
 python -m ops.guardrail                      # lokal: Nachbau des Dienstes, 28 Beispiele
 python -m pytest tests/test_guardrail_regeln.py
-python -m ops.guardrail_dienst hochladen     # regeln.json in den Dienst laden
-python -m ops.guardrail_dienst beispiele     # dieselben 28 Beispiele im Testfeld des Dienstes
-python -m ops.guardrail_dienst frage "..."   # Frage über die Guardrail ans LLM
 ```
 
-`ops.guardrail_dienst` braucht den persönlichen `ano_…`-Schlüssel in
-`security/guardrail/guardrail_key.txt` (in `.gitignore`) oder in der
-Umgebungsvariable `GUARDRAIL_KEY`; ausgegeben wird er nie. Alle Schlüssel in den
-Beispielen sind erfunden und werden erst zur Laufzeit zusammengesetzt: Der
+Alle Schlüssel in den Beispielen sind erfunden und werden erst zur Laufzeit zusammengesetzt: Der
 Dienst speichert Anfragen im Klartext, und die eigene Schlüssel-Suche würde bei
 fertigen Testschlüsseln im Code anschlagen.
 
 **Ergebnis:** Lokal und im Dienst verhalten sich alle 28 Beispiele gleich
 (14 Treffer, 11 harmlose Texte wie Schachfragen, FEN, Hashes und Commit-IDs,
-3 Umgehungsversuche). Eine echte Anfrage mit erfundenem Azure-Schlüssel kam
-beim LLM als `[AZURE_ML_KEY_1]` an, eine mit GitHub-Token wurde blockiert.
+3 Umgehungsversuche). In Jan kam eine Frage mit erfundenem Azure-Schlüssel beim
+LLM als `[AZURE_ML_KEY_1]` an, eine mit GitHub-Token zeigte die Block-Meldung.
 **Grenzen:** Ein Regex erkennt Formen, keine Bedeutung. «P a s s w o r t: 1234»,
 «Mein Passwort ist geheim» oder ein zerlegter Schlüssel kommen durch.
 
