@@ -78,13 +78,14 @@ def pruefen(root: Path) -> list[str]:
 
 def schreiben(root: Path) -> int:
     """
-    Manifest neu schreiben: alle von git verfolgten Modelldateien hashen.
+    Manifest neu schreiben: alle von git verfolgten Artefakte hashen (Modelle, Daten, Guardrail-Regeln).
 
     Das Manifest selbst und Dateien, die es im Arbeitsbaum nicht gibt,
     bleiben draussen. Zurück kommt die Zahl der eingetragenen Dateien.
     """
     ergebnis = subprocess.run(  # nosec B603 B607 # fester Befehl ohne Shell und ohne Benutzereingabe
-        ["git", "ls-files", "models", "testbench/stellungen.json"],
+        ["git", "ls-files", "models", "testbench/stellungen.json",
+         "azure_ml/daten", "security/guardrail/regeln.json"],
         cwd=root, capture_output=True, text=True, check=True,
     )
     zeilen: list[str] = []
