@@ -1,0 +1,14 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "BBBDBBBBBBBBBBBB"]
+[Black "GermeCodes"]
+[Result "0-1"]
+[BlackElo "411"]
+[Termination "nicht beendet"]
+[TimeControl "600"]
+[WhiteElo "407"]
+
+1. f3 e6 2. d3 Qh4+ 3. Kd2 d5 4. b4 a5 5. Bb2 Bd7 6. bxa5 Qg5+ 7. e3 Bb4+ 8.
+Kc1 Qxe3+ 9. Qd2 Bxd2+ 10. Kd1 Qe1# 0-1

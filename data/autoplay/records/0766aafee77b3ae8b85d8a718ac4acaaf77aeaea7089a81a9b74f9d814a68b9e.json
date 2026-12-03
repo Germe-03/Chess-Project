@@ -1,0 +1,27 @@
+{
+  "captured_at": "2026-12-03T14:54:51.630839+00:00",
+  "final_fen": "rnbqkbnr/pppppp1p/6p1/8/3P4/4P3/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+  "game_id": "0766aafee77b3ae8b85d8a718ac4acaaf77aeaea7089a81a9b74f9d814a68b9e",
+  "headers": {
+    "Black": "Kajonis",
+    "BlackElo": "367",
+    "Date": "2026.12.03",
+    "Event": "Live Chess",
+    "Result": "1-0",
+    "Round": "?",
+    "Site": "Chess.com",
+    "Termination": "GermeCodes gewinnt - Gegner hat die Partie verlassen",
+    "TimeControl": "600",
+    "White": "GermeCodes",
+    "WhiteElo": "468"
+  },
+  "moves": [
+    "e2e3",
+    "g7g6",
+    "d2d4"
+  ],
+  "result": "1-0",
+  "schema_version": 1,
+  "source": "browser",
+  "start_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+}

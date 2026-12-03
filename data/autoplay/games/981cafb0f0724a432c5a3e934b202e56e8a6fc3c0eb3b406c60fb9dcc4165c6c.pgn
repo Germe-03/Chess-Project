@@ -1,0 +1,15 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "GermeCodes"]
+[Black "VigilantDust"]
+[Result "1-0"]
+[BlackElo "306"]
+[Termination "nicht beendet"]
+[TimeControl "600"]
+[WhiteElo "320"]
+
+1. e3 e5 2. d4 exd4 3. Qg4 Bb4+ 4. c3 d6 5. Qxd4 Bc5 6. Qxg7 Be6 7. Qxh8 Kd7 8.
+Qg7 b5 9. Bxb5+ Kc8 10. Bd2 c6 11. Be2 Qe7 12. Qxg8+ Kc7 13. c4 Bxc4 14. Bxc4
+Qd8 15. Ba5+ Kc8 16. Qxd8+ Kb7 17. Qc7# 1-0
