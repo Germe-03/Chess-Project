@@ -17,7 +17,7 @@ die erwarteten Punkte bei den Elo-Differenzen elo0 (Vorgabe 0: "nicht stärker")
 und elo1 (Vorgabe 40: "klar stärker"). Über der oberen Schranke gilt die neue
 Version als stärker, unter der unteren nicht. Alpha und Beta (je 5 Prozent)
 begrenzen beide Irrtümer. Ist nach max_partien nichts entschieden, gilt die
-Version als nicht angenommen.
+Version als nicht angenommen. Vor 16 Paaren wird nie entschieden.
 
 Gerechnet wird mit Paaren statt einzelnen Partien, weil beide Engines ohne
 Zufall spielen: Die zwei Partien einer Eröffnung hängen zusammen, die Paare
@@ -48,6 +48,10 @@ from .search import SearchOptions
 
 PROTOKOLL = Path(__file__).resolve().parents[2] / "messlatte" / "sprt.jsonl"
 ERSTE_FRISCHE_EROEFFNUNG = 10_000
+# Vor so vielen Paaren wird nichts entschieden: Die Näherung im LLR schätzt die
+# Varianz aus den Daten, und aus einer Handvoll Paare ist sie zu klein geschätzt
+# (ein Test endete am 4.12.2026 nach 3 Paaren).
+MIN_PAARE = 16
 _PUNKTE = {"win": 1.0, "draw": 0.5, "loss": 0.0}
 
 
@@ -143,7 +147,9 @@ def teste(
                 zaehler[ergebnisse[i]] += 1
                 zaehler[ergebnisse[i + 1]] += 1
             wert = llr(paare, elo0, elo1)
-            if wert >= oben:
+            if len(paare) < MIN_PAARE:
+                pass
+            elif wert >= oben:
                 entscheidung = "angenommen"
             elif wert <= unten:
                 entscheidung = "abgelehnt"

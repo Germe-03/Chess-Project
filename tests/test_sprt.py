@@ -60,6 +60,7 @@ def test_sprt_spielt_paare_und_entscheidet(netz, tmp_path):
     assert sum(ergebnis["paare"].values()) == ergebnis["partien"] // 2
     assert ergebnis["eroeffnung_ende"] - ergebnis["eroeffnung_start"] == ergebnis["partien"] // 2
     assert ergebnis["angenommen"] and ergebnis["elo_differenz"] > 0
+    assert ergebnis["partien"] >= 2 * sprt.MIN_PAARE
 
 
 # --------------------------------------------------------------------------- #
