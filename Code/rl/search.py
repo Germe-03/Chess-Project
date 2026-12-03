@@ -83,6 +83,23 @@ nichts mit dem Training zu tun haben:
 Beides ist je Version im Manifest eingeschaltet (registry.py). Ohne Optionen
 rechnet die Suche bitgenau wie bei v1 bis v5.
 
+Schach in der Ruhesuche ab v12 (SearchOptions.ruhe_schach)
+---------------------------------------------------------
+Die Vereinfachung von oben ("auch im Schach darf die Ruhesuche stehen bleiben")
+fällt mit diesem Schalter weg. Steht die Zugpartei in der Ruhesuche im Schach,
+gibt es kein Stehenbleiben: Sie muss einen ihrer legalen Züge spielen, und
+zwar alle werden geprüft, nicht nur Schlagzüge. Ein Matt direkt hinter dem
+Horizont wird so gesehen (kein Ausweichzug heisst Matt, das meldet schon die
+Bewertung der Kinder), und eine Stellung im Schach wird nicht mehr statisch
+bewertet, obwohl sie alles andere als ruhig ist. Die Verlängerung zählt gegen
+dieselbe Grenze QUIESCENCE_PLIES; ist sie erreicht, bleibt es beim alten
+Verhalten.
+
+Eine Folge für die Abkürzung "Ein-Zug-Bewertung nicht besser als alpha, also
+abbrechen": Sie stimmt nur, solange der Gegner stehen bleiben darf. Nach einem
+Schachgebot darf er das nicht mehr; solche Züge werden deshalb immer
+ausgerechnet.
+
 Schnelle Suche ab v11 (SearchOptions.schnell)
 ---------------------------------------------
 Für mehr Tiefe gibt es eine zweite Suche mit Transpositionstabelle, iterativer
@@ -119,6 +136,7 @@ class SearchOptions:
     repetition_draw: bool = False      # Wiederholung gilt als Remis
     schnell: bool = False              # schnelle Suche aus suche2.py (ab v11)
     volle_variante: bool = False       # schnelle Suche: Hauptvariante bis zum Blatt, für TD-Leaf
+    ruhe_schach: bool = False          # Ruhesuche: im Schach alle Ausweichzüge statt Stehenbleiben (ab v12)
 
     def squash(self, totals: np.ndarray) -> np.ndarray:
         """Gesamtbewertung laufender Stellungen, gestaucht auf (-cap, cap)."""
@@ -301,6 +319,8 @@ class _Searcher:
         'stand_pat' ist die Gesamtbewertung der Stellung selbst, also der Wert,
         wenn die Zugpartei auf weitere Schlagzüge verzichtet.
         """
+        if self.options.ruhe_schach and plies > 0:
+            return self._quiesce_mit_schach(board, stand_pat, alpha, beta, plies)
         best_value, best_line = stand_pat, []
         if plies == 0 or best_value >= beta:
             return best_value, best_line
@@ -317,6 +337,50 @@ class _Searcher:
                 break
             if totals[index] is None:
                 value, line = static, [move]
+            else:
+                board.push(move)
+                reply, reply_line = self.quiesce(
+                    board, totals[index], -beta / self.gamma, -alpha / self.gamma, plies - 1
+                )
+                board.pop()
+                value = static if not reply_line else -self.gamma * reply
+                line = [move] + reply_line
+            if value > best_value:
+                best_value, best_line = value, line
+            if best_value >= beta:
+                break
+            alpha = max(alpha, best_value)
+        return best_value, best_line
+
+    def _quiesce_mit_schach(self, board: chess.Board, stand_pat: float, alpha: float, beta: float, plies: int):
+        """
+        Ruhesuche mit SearchOptions.ruhe_schach: wie quiesce(), aber im Schach
+        ohne Stehenbleiben und mit allen Ausweichzügen. Züge, die Schach bieten,
+        entgehen der Abkürzung über die Ein-Zug-Bewertung.
+        """
+        im_schach = board.is_check()
+        if im_schach:
+            best_value, best_line = -INF, []
+            moves = list(board.legal_moves)
+        else:
+            best_value, best_line = stand_pat, []
+            if best_value >= beta:
+                return best_value, best_line
+            alpha = max(alpha, best_value)
+            moves = [move for move in self._tactical_moves(board) if not loses_material(board, move)]
+        if not moves:
+            return best_value, best_line
+        scores, totals, order = self._children(board, moves)
+
+        for index in order:
+            move, static = moves[index], float(scores[index])
+            if totals[index] is None:
+                value, line = static, [move]
+            elif static <= alpha and not board.gives_check(move):
+                # Der Gegner darf stehen bleiben, mehr als 'static' ist der Zug nicht wert.
+                if static > best_value:
+                    best_value, best_line = static, [move]
+                continue
             else:
                 board.push(move)
                 reply, reply_line = self.quiesce(

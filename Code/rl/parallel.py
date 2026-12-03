@@ -177,6 +177,20 @@ def episode_task(shared, params: dict):
                 "theorie": theorie_fuer(TheorieOptionen(eroeffnung=buch_anteil > 0, endspiel=endspiel)),
                 "buch_anteil": buch_anteil, "endspiel": endspiel,
             }
+        if params.get("start_stellungen"):
+            extra["start_stellungen"] = params["start_stellungen"]
+            extra["start_anteil"] = params.get("start_anteil", 0.0)
+        if params.get("replay"):
+            # Rohdaten für den Replay-Puffer; die Lernziele entstehen erst beim Ziehen.
+            from .tdleaf import play_episode_tdleaf_roh
+
+            roh, result, plies = play_episode_tdleaf_roh(
+                net, rng, params["gamma"], params["epsilon"], params["max_plies"],
+                params["td_lambda"], params["depth"], options=params.get("options", CLASSIC),
+                schnitt=params.get("schnitt", False), **extra,
+            )
+            roh = {feld: roh[feld] for feld in ("X", "phi", "faktor", "td", "mc")}
+            return roh, None, result, plies, time.perf_counter() - started
         X, targets, result, plies = play_episode_tdleaf(
             net, rng, params["gamma"], params["epsilon"], params["max_plies"],
             params["td_lambda"], params["depth"], options=params.get("options", CLASSIC), **extra,

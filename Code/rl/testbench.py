@@ -490,6 +490,8 @@ def fingerprint(version: dict) -> str:
         key += ":wdh"
     if options.schnell:
         key += ":schnell"
+    if options.ruhe_schach:
+        key += ":ruheschach"
     theorie = theorie_optionen(version["name"])
     if theorie:
         key += f":{theorie.kennung()}"

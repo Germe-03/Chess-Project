@@ -74,7 +74,33 @@ from .theorie import Theorie
 from .valuenet import ValueNet
 
 
-def play_episode_tdleaf(
+def play_episode_tdleaf(*args, options: SearchOptions = CLASSIC, **kwargs):
+    """
+    Eine Self-Play-Partie mit Suche. Rückgabe wie train.play_episode:
+    Merkmale der Blätter, Lernziele für V an diesen Blättern, Ausgang, Halbzüge.
+    Parameter wie play_episode_tdleaf_roh().
+    """
+    roh, result, plies = play_episode_tdleaf_roh(*args, options=options, **kwargs)
+    if not len(roh["X"]):
+        return roh["X"], np.zeros(0, dtype=np.float32), result, plies
+    leaf_targets = np.array(
+        [options.unsquash(g / factor) - phi for g, factor, phi in zip(roh["td64"], roh["faktor64"], roh["phi64"])],
+        dtype=np.float32,
+    )
+    # V liegt wegen tanh in [-1, 1]. Durch das Zurückrechnen über (-gamma)^k
+    # kann ein Ziel knapp darüber liegen; das Netz könnte es nie erreichen.
+    np.clip(leaf_targets, -1.0, 1.0, out=leaf_targets)
+    return roh["X"], leaf_targets, result, plies
+
+
+def _leer(result: str, plies: int):
+    leer = np.zeros(0, dtype=np.float32)
+    roh = {"X": np.zeros((0, FEATURE_SIZE), dtype=np.float32), "phi": leer, "faktor": leer, "td": leer,
+           "mc": leer, "td64": [], "faktor64": [], "phi64": []}
+    return roh, result, plies
+
+
+def play_episode_tdleaf_roh(
     net: ValueNet,
     rng,
     gamma: float,
@@ -88,10 +114,24 @@ def play_episode_tdleaf(
     theorie: Theorie | None = None,
     buch_anteil: float = 0.0,
     endspiel: bool = False,
+    schnitt: bool = False,
+    start_stellungen: list[str] | None = None,
+    start_anteil: float = 0.0,
 ):
     """
-    Eine Self-Play-Partie mit Suche. Rückgabe wie train.play_episode:
-    Merkmale der Blätter, Lernziele für V an diesen Blättern, Ausgang, Halbzüge.
+    Eine Self-Play-Partie mit Suche, als Rohdaten für den Replay-Puffer
+    (replay.py). Rückgabe: (roh, Ausgang, Halbzüge); roh enthält je Blatt die
+    Merkmale X, Φ, den Faktor (-gamma)^k, den λ-Return td und den Return mit
+    λ = 1 (mc, der diskontierte Partieausgang).
+
+    'schnitt': Nach einem Zufallszug (epsilon) sagt die weitere Partie nichts
+    mehr über die Stellungen davor; die Returns enden dort am eigenen Suchwert,
+    und das Blatt dieses Halbzugs fällt weg (sein TD-Fehler wäre null). Ohne
+    'schnitt' wird wie bis v9 auch über Zufallszüge hinweg gelernt.
+
+    'start_stellungen' (FEN) mit 'start_anteil': Anteil der Partien, die in
+    einer dieser Stellungen beginnen statt in einer Zufallseröffnung
+    (Curriculum aus dem Prüfstand, siehe curriculum.py).
 
     'start' ersetzt die Zufallseröffnung, etwa für Tests mit fester Stellung.
 
@@ -102,7 +142,12 @@ def play_episode_tdleaf(
     """
     if options.schnell and not options.volle_variante:
         raise ValueError("TD-Leaf mit der schnellen Suche braucht SearchOptions.volle_variante.")
-    board = start.copy() if start is not None else sample_start("full", rng, buch_anteil=buch_anteil, theorie=theorie)
+    if start is not None:
+        board = start.copy()
+    else:
+        board = sample_start("full", rng, buch_anteil=buch_anteil, theorie=theorie,
+                             stellungen=start_stellungen, stellungen_anteil=start_anteil)
+    zufall: list[bool] = []                  # war der gespielte Zug ein Zufallszug?
     search_values: list[float] = []          # W_t
     outcomes: list[float | None] = []        # Reward, falls der Zug die Partie beendet
     leaves: list[tuple[int, np.ndarray, float, float]] = []   # (t, Merkmale, Φ, Faktor)
@@ -128,8 +173,10 @@ def play_episode_tdleaf(
         if rng.random() < epsilon:
             moves = list(board.legal_moves)
             move = moves[int(rng.integers(len(moves)))]
+            zufall.append(move != found.move)
         else:
             move = found.move
+            zufall.append(False)
         board.push(move)
         plies += 1
 
@@ -147,7 +194,7 @@ def play_episode_tdleaf(
                 break
 
     if not search_values:
-        return np.zeros((0, FEATURE_SIZE), dtype=np.float32), np.zeros(0, dtype=np.float32), result, plies
+        return _leer(result, plies)
 
     # W_(t+1) für den letzten Schritt: Bei einem Abbruch am Zuglimit geht die
     # Partie eigentlich weiter, also wird mit einer letzten Suche gebootstrappt.
@@ -165,15 +212,33 @@ def play_episode_tdleaf(
     returns = targets.copy()
     for t in range(len(returns) - 2, -1, -1):
         returns[t] = (1.0 - td_lambda) * targets[t] - gamma * td_lambda * returns[t + 1]
+    monte_carlo = targets.copy()
+    for t in range(len(monte_carlo) - 2, -1, -1):
+        monte_carlo[t] = -gamma * monte_carlo[t + 1]
+
+    if schnitt and any(zufall):
+        # Am Zufallszug enden beide Returns am eigenen Suchwert W_t.
+        returns[-1] = monte_carlo[-1] = search_values[-1] if zufall[-1] else targets[-1]
+        for t in range(len(returns) - 2, -1, -1):
+            if zufall[t]:
+                returns[t] = monte_carlo[t] = search_values[t]
+            else:
+                returns[t] = (1.0 - td_lambda) * targets[t] - gamma * td_lambda * returns[t + 1]
+                monte_carlo[t] = -gamma * monte_carlo[t + 1]
+        leaves = [leaf for leaf in leaves if not zufall[leaf[0]]]
 
     if not leaves:
-        return np.zeros((0, FEATURE_SIZE), dtype=np.float32), np.zeros(0, dtype=np.float32), result, plies
+        return _leer(result, plies)
 
-    X = np.stack([features for _, features, _, _ in leaves])
-    leaf_targets = np.array(
-        [options.unsquash(returns[t] / factor) - phi for t, _, phi, factor in leaves], dtype=np.float32
-    )
-    # V liegt wegen tanh in [-1, 1]. Durch das Zurückrechnen über (-gamma)^k
-    # kann ein Ziel knapp darüber liegen; das Netz könnte es nie erreichen.
-    np.clip(leaf_targets, -1.0, 1.0, out=leaf_targets)
-    return X, leaf_targets, result, plies
+    roh = {
+        "X": np.stack([features for _, features, _, _ in leaves]),
+        "phi": np.array([phi for _, _, phi, _ in leaves], dtype=np.float32),
+        "faktor": np.array([factor for _, _, _, factor in leaves], dtype=np.float32),
+        "td": np.array([returns[t] for t, _, _, _ in leaves], dtype=np.float32),
+        "mc": np.array([monte_carlo[t] for t, _, _, _ in leaves], dtype=np.float32),
+        # In voller Genauigkeit für play_episode_tdleaf(), damit dessen Ziele bitgenau bleiben.
+        "td64": [returns[t] for t, _, _, _ in leaves],
+        "faktor64": [factor for _, _, _, factor in leaves],
+        "phi64": [phi for _, _, phi, _ in leaves],
+    }
+    return roh, result, plies

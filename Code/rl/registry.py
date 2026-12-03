@@ -104,7 +104,8 @@ def search_options(name: str | None = None) -> SearchOptions:
     """Korrekturen der Suche, die zu einer Version gehören; ohne Namen die der aktiven."""
     entry = find(name or active_name() or "") or {}
     return SearchOptions(cap=entry.get("cap"), repetition_draw=bool(entry.get("repetition_draw", False)),
-                         schnell=bool(entry.get("schnelle_suche", False)))
+                         schnell=bool(entry.get("schnelle_suche", False)),
+                         ruhe_schach=bool(entry.get("ruhe_schach", False)))
 
 
 def theorie_optionen(name: str | None = None) -> TheorieOptionen:
@@ -173,6 +174,8 @@ def register(
         entry["repetition_draw"] = True
     if options.schnell:
         entry["schnelle_suche"] = True
+    if options.ruhe_schach:
+        entry["ruhe_schach"] = True
     if theorie:
         entry["theorie"] = {"eroeffnung": theorie.eroeffnung, "endspiel": theorie.endspiel}
     entry.update({"notes": notes, "results": {}})
@@ -200,6 +203,8 @@ def main() -> None:
                         help="Stellungswiederholung in der Suche als Remis werten (ab v6)")
     parser.add_argument("--schnell", action="store_true",
                         help="Schnelle Suche aus suche2.py verwenden (ab v11, für mehr Tiefe)")
+    parser.add_argument("--ruhe-schach", action="store_true",
+                        help="Ruhesuche: im Schach alle Ausweichzüge prüfen statt stehen zu bleiben (ab v12)")
     parser.add_argument("--eroeffnung", action="store_true",
                         help="Schachtheorie: Eröffnungsbuch theorie/buch.bin verwenden (ab v10)")
     parser.add_argument("--endspiel", action="store_true",
@@ -211,7 +216,8 @@ def main() -> None:
             parser.error("--register braucht --file")
         register(args.register, args.file, args.episodes, args.parent, args.notes,
                  depth=args.depth, activate=not args.keep_active,
-                 options=SearchOptions(cap=args.cap, repetition_draw=args.repetition_draw, schnell=args.schnell),
+                 options=SearchOptions(cap=args.cap, repetition_draw=args.repetition_draw, schnell=args.schnell,
+                                       ruhe_schach=args.ruhe_schach),
                  theorie=TheorieOptionen(eroeffnung=args.eroeffnung, endspiel=args.endspiel))
         print(f"Version {args.register} eingetragen"
               + (".\n" if args.keep_active else " und aktiviert.\n"))
