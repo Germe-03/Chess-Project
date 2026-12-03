@@ -316,6 +316,9 @@ def main() -> None:
                         help="Korrektur ab v6: Gesamtbewertung in der Suche unter diesen Wert stauchen (0.9)")
     parser.add_argument("--repetition-draw", action="store_true",
                         help="Korrektur ab v6: Stellungswiederholung in der Suche als Remis werten")
+    parser.add_argument("--schnelle-suche", action="store_true",
+                        help="Im Training mit der schnellen Suche aus suche2.py rechnen (volle Hauptvariante "
+                             "für TD-Leaf); damit sind 3 bis 4 Halbzüge Vorausschau machbar")
     parser.add_argument("--buch-anteil", type=float, default=0.0,
                         help="Anteil der Partien, die in einer Stellung aus dem Eröffnungsbuch "
                              "theorie/buch.bin starten (Runde 3)")
@@ -352,7 +355,7 @@ def main() -> None:
         session_args = {name: getattr(args, name) for name in _SESSION_ARGS}
         # Läufe von vor v6 kennen die Korrekturen der Suche nicht und rechnen ohne.
         config = {"cap": None, "repetition_draw": False, "buch_anteil": 0.0, "endspieltabellen": False,
-                  **state["config"]}
+                  "schnelle_suche": False, **state["config"]}
         args = argparse.Namespace(**config, **session_args)
         net = ValueNet.load(run.checkpoint)
     else:
@@ -379,9 +382,11 @@ def main() -> None:
     if run is not None:
         run.clear_stop()
     state["sessions"] += 1
-    options = SearchOptions(cap=args.cap, repetition_draw=args.repetition_draw)
+    options = SearchOptions(cap=args.cap, repetition_draw=args.repetition_draw,
+                            schnell=args.schnelle_suche, volle_variante=args.schnelle_suche)
     if options != CLASSIC and args.search_depth < 2:
-        parser.error("--cap und --repetition-draw wirken nur in der Suche, also ab --search-depth 2")
+        parser.error("--cap, --repetition-draw und --schnelle-suche wirken nur in der Suche, "
+                     "also ab --search-depth 2")
 
     if args.buch_anteil or args.endspieltabellen:
         if args.search_depth < 2 or args.task != "full":
@@ -432,7 +437,8 @@ def main() -> None:
         (
             "Korrekturen",
             ", ".join(([f"Deckel {options.cap}"] if options.cap is not None else [])
-                      + (["Wiederholung = Remis"] if options.repetition_draw else []))
+                      + (["Wiederholung = Remis"] if options.repetition_draw else [])
+                      + (["schnelle Suche mit voller Hauptvariante"] if options.schnell else []))
             or "keine (Suche wie bis v5)",
         ),
         *((("Schachtheorie", ", ".join(

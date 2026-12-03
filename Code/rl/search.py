@@ -118,6 +118,7 @@ class SearchOptions:
     cap: float | None = None           # Gesamtbewertung unter diesen Wert stauchen
     repetition_draw: bool = False      # Wiederholung gilt als Remis
     schnell: bool = False              # schnelle Suche aus suche2.py (ab v11)
+    volle_variante: bool = False       # schnelle Suche: Hauptvariante bis zum Blatt, für TD-Leaf
 
     def squash(self, totals: np.ndarray) -> np.ndarray:
         """Gesamtbewertung laufender Stellungen, gestaucht auf (-cap, cap)."""
@@ -150,9 +151,13 @@ def search(
     gamma: float = 0.99,
     quiescence_plies: int = QUIESCENCE_PLIES,
     options: SearchOptions = CLASSIC,
+    cache=None,
 ) -> SearchResult:
     """
     Besten Zug mit 'depth' Halbzügen Vorausschau bestimmen.
+
+    'cache' (suche2.Bewertungscache) wirkt nur mit der schnellen Suche: Die
+    Bewertungen bleiben über mehrere Aufrufe mit demselben Netz erhalten.
 
     Das Brett wird während der Suche verändert, ist danach aber wieder im
     Ausgangszustand. Bei gleich guten Zügen gewinnt derjenige, der in der
@@ -163,7 +168,7 @@ def search(
     if options.schnell:
         from .suche2 import schnellsuche   # hier importiert: suche2 baut auf diesem Modul auf
 
-        return schnellsuche(board, net, depth, gamma, quiescence_plies, options)
+        return schnellsuche(board, net, depth, gamma, quiescence_plies, options, cache=cache)
     if not any(board.legal_moves):
         return SearchResult(None, 0.0)
     searcher = _Searcher(net, gamma, quiescence_plies, options)

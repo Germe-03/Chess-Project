@@ -52,6 +52,13 @@ für V wird deshalb zuerst zurückgestaucht:
 
 Mit der Wiederholungsregel ist ein Blatt, das eine schon dagewesene Stellung
 wiederholt, ein exaktes Remis — es fällt wie Matt und Patt aus dem Batch.
+
+Mit der schnellen Suche (ab Dezember 2026)
+------------------------------------------
+Mit SearchOptions(schnell=True, volle_variante=True) rechnet das Training mit
+suche2.py und kommt damit auf 3 bis 4 Halbzüge. 'volle_variante' ist Pflicht:
+Ohne sie endet die Variante an einem Tabellentreffer, und das Blatt wäre nicht
+die Stellung, deren Bewertung den Suchwert bestimmt hat.
 """
 from __future__ import annotations
 
@@ -93,14 +100,22 @@ def play_episode_tdleaf(
     Partie, sobald die Endspieltabellen die Stellung kennen (result "tabelle");
     der Ausgang laut Tabelle ersetzt dann die Suche als exaktes Ziel.
     """
+    if options.schnell and not options.volle_variante:
+        raise ValueError("TD-Leaf mit der schnellen Suche braucht SearchOptions.volle_variante.")
     board = start.copy() if start is not None else sample_start("full", rng, buch_anteil=buch_anteil, theorie=theorie)
     search_values: list[float] = []          # W_t
     outcomes: list[float | None] = []        # Reward, falls der Zug die Partie beendet
     leaves: list[tuple[int, np.ndarray, float, float]] = []   # (t, Merkmale, Φ, Faktor)
     result, plies = "truncated", 0
+    # Mit der schnellen Suche wird jede Stellung der Partie nur einmal bewertet.
+    cache = None
+    if options.schnell:
+        from .suche2 import Bewertungscache
+
+        cache = Bewertungscache()
 
     while plies < max_plies:
-        found = search(board, net, depth, gamma, quiescence_plies, options)
+        found = search(board, net, depth, gamma, quiescence_plies, options, cache)
         if found.move is None:
             break
         leaf = leaf_of(board, found.pv)
@@ -138,7 +153,7 @@ def play_episode_tdleaf(
     # Partie eigentlich weiter, also wird mit einer letzten Suche gebootstrappt.
     following = search_values[1:]
     if outcomes[-1] is None:
-        following.append(search(board, net, depth, gamma, quiescence_plies, options).value)
+        following.append(search(board, net, depth, gamma, quiescence_plies, options, cache).value)
 
     targets = np.array(
         [
