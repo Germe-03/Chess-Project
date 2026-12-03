@@ -106,53 +106,44 @@ class _Schnellsucher(_Searcher):
         """
         keys: list[_TranspositionKey] = []
         outcomes: list[float | None] = []
-        irreversible: list[bool] = []
+        repetitions = [False] * len(moves)
+        fehlend: dict[_TranspositionKey, tuple[np.ndarray, float | None]] = {}
+        terms, totals = self.terms, self.totals
+        shaped = self.net.shaped
+        repetition_draw = self.options.repetition_draw
 
-        for move in moves:
-            irreversible.append(board.is_irreversible(move))
+        # Jeder Zug wird genau einmal ausgeführt; Partieende, Merkmale, Φ und
+        # Wiederholung werden in derselben Stellung abgefragt.
+        for index, move in enumerate(moves):
+            irreversible = repetition_draw and board.is_irreversible(move)
             board.push(move)
             try:
                 key = self._key(board)
                 keys.append(key)
-                if key not in self.terms:
-                    self.terms[key] = terminal_value(board)
-                outcomes.append(self.terms[key])
+                if key not in terms:
+                    terms[key] = terminal_value(board)
+                outcome = terms[key]
+                outcomes.append(outcome)
+                if outcome is None:
+                    if key not in totals and key not in fehlend:
+                        x = features.board_to_features(board)
+                        fehlend[key] = (x, shaping.potential_open(board) if shaped else None)
+                    if repetition_draw and not irreversible:
+                        repetitions[index] = board.is_repetition(2)
             finally:
                 board.pop()
-
-        fehlend: dict[_TranspositionKey, tuple[np.ndarray, float | None]] = {}
-        for index, key in enumerate(keys):
-            if outcomes[index] is None and key not in self.totals and key not in fehlend:
-                board.push(moves[index])
-                try:
-                    x = features.board_to_features(board)
-                    potential = shaping.potential_open(board) if self.net.shaped else None
-                    fehlend[key] = (x, potential)
-                finally:
-                    board.pop()
 
         if fehlend:
             cache_keys = list(fehlend)
             values = self.net.value(np.stack([fehlend[key][0] for key in cache_keys]))
-            if self.net.shaped:
+            if shaped:
                 potentials = np.asarray(
                     [fehlend[key][1] for key in cache_keys], dtype=np.float32
                 )
                 values = values + potentials
             for key, value in zip(cache_keys, values):
-                self.totals[key] = float(value)
+                totals[key] = float(value)
             self.leaves += len(cache_keys)
-
-        repetitions = [False] * len(moves)
-        if self.options.repetition_draw:
-            for index, move in enumerate(moves):
-                if outcomes[index] is not None or irreversible[index]:
-                    continue
-                board.push(move)
-                try:
-                    repetitions[index] = board.is_repetition(2)
-                finally:
-                    board.pop()
 
         totals_array = np.asarray(
             [

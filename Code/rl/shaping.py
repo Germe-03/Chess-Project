@@ -103,10 +103,249 @@ def potential_open(board: chess.Board) -> float:
     return _potential(board)
 
 
+# --------------------------------------------------------------------------- #
+# Schnelle Fassung (Dezember 2026)
+#
+# Bei 4 Halbzügen Vorausschau steckten rund zwei Drittel der Rechenzeit in Φ,
+# fast alles davon in der Angreiferabfrage: 20-mal fürs Zentrum und für jede
+# gegnerische Figur einmal, im Schnitt 41-mal pro Stellung. Gespart wird an
+# vier Stellen, ohne dass sich ein Wert ändert (tests/test_search.py vergleicht
+# mit der unveränderten Fassung in tests/shaping_referenz.py):
+#
+# 1. Zentrum: Die vier innersten Felder gehören auch zu den sechzehn; ihre
+#    Angreifer werden einmal statt zweimal bestimmt. Die Bilanz ist eine kleine
+#    ganze Zahl, Gewicht mal tanh steht deshalb in einer Tabelle.
+# 2. Abtausch: Statt jede gegnerische Figur einzeln nach Angreifern zu fragen,
+#    wird pro Seite einmal die Menge aller angegriffenen Felder bestimmt. Nur
+#    Figuren auf diesen Feldern bekommen eine Abtauschrechnung.
+# 3. Abtauschrechnung: Nach jedem Schlag können nur Linienfiguren nachrücken;
+#    König, Springer und Bauern werden nicht neu abgefragt.
+# 4. Alle Bitmasken werden einmal aus dem Brett gelesen und weitergereicht.
+# --------------------------------------------------------------------------- #
+_BB_ALL = chess.BB_ALL
+_NOT_FILE_A = ~chess.BB_FILE_A & chess.BB_ALL
+_NOT_FILE_H = ~chess.BB_FILE_H & chess.BB_ALL
+
+# Je Feld alles, was die Angreiferabfrage braucht, in einem Tupel.
+_FELD = [
+    (
+        chess.BB_KING_ATTACKS[square],
+        chess.BB_KNIGHT_ATTACKS[square],
+        chess.BB_RANK_MASKS[square],
+        chess.BB_RANK_ATTACKS[square],
+        chess.BB_FILE_MASKS[square],
+        chess.BB_FILE_ATTACKS[square],
+        chess.BB_DIAG_MASKS[square],
+        chess.BB_DIAG_ATTACKS[square],
+        chess.BB_PAWN_ATTACKS[chess.BLACK][square],
+        chess.BB_PAWN_ATTACKS[chess.WHITE][square],
+    )
+    for square in chess.SQUARES
+]
+_ZENTRUM_16 = [_FELD[square] for square in INNER_16]
+# Stellen der vier innersten Felder in INNER_16, in der Reihenfolge von INNER_4.
+_ZENTRUM_4_INDEX = [INNER_16.index(square) for square in INNER_4]
+
+# Gewicht mal tanh für jede mögliche Bilanz. Negative Bilanzen greifen über den
+# negativen Listenindex zu. Derselbe Ausdruck wie vorher, also dieselben Zahlen.
+_MAX_BILANZ = 16
+
+
+def _zentrum_tabelle(weight: float) -> list[float]:
+    werte = [weight * math.tanh(CENTER_SATURATION * balance) for balance in range(0, _MAX_BILANZ + 1)]
+    werte += [weight * math.tanh(CENTER_SATURATION * balance) for balance in range(-_MAX_BILANZ, 0)]
+    return werte
+
+
+_ZENTRUM_4_WERT = _zentrum_tabelle(CENTER_4_WEIGHT)
+_ZENTRUM_16_WERT = _zentrum_tabelle(CENTER_16_WEIGHT)
+
+
 def _potential(board: chess.Board) -> float:
     me = board.turn
-    total = material(board, me) + center(board, me) + exchange(board, me) + check(board)
+    occupied_co = board.occupied_co
+    white, black = occupied_co[chess.WHITE], occupied_co[chess.BLACK]
+    if me:
+        mine, theirs = white, black
+    else:
+        mine, theirs = black, white
+    occupied = board.occupied
+    pawns, knights, bishops = board.pawns, board.knights, board.bishops
+    rooks, queens, kings = board.rooks, board.queens, board.kings
+    minors = knights | bishops
+    qr, qb = queens | rooks, queens | bishops
+    wp, bp = pawns & white, pawns & black
+
+    material = float(
+        (pawns & mine).bit_count() - (pawns & theirs).bit_count()
+        + 3 * ((minors & mine).bit_count() - (minors & theirs).bit_count())
+        + 5 * ((rooks & mine).bit_count() - (rooks & theirs).bit_count())
+        + 9 * ((queens & mine).bit_count() - (queens & theirs).bit_count())
+    )
+
+    zentrum = _center(mine, theirs, occupied, kings, knights, qr, qb, wp, bp)
+
+    angriff_weiss = _angriffe(True, white, occupied, wp, knights, bishops, rooks, queens, kings)
+    angriff_schwarz = _angriffe(False, black, occupied, bp, knights, bishops, rooks, queens, kings)
+    if me:
+        angriff_ich, angriff_gegner = angriff_weiss, angriff_schwarz
+    else:
+        angriff_ich, angriff_gegner = angriff_schwarz, angriff_weiss
+
+    eigene_drohung = (
+        _best_exchange(theirs & angriff_ich, mine, theirs, occupied,
+                       kings, knights, pawns, minors, rooks, queens, qr, qb, wp, bp)
+        if theirs & angriff_ich & ~kings else 0
+    )
+    gegner_drohung = (
+        _best_exchange(mine & angriff_gegner, theirs, mine, occupied,
+                       kings, knights, pawns, minors, rooks, queens, qr, qb, wp, bp)
+        if mine & angriff_gegner & ~kings else 0
+    )
+    abtausch = OWN_THREAT_WEIGHT * eigene_drohung - OPPONENT_THREAT_WEIGHT * gegner_drohung
+
+    schach = 0.0
+    king_mask = kings & mine & ~board.promoted
+    if king_mask & angriff_gegner:
+        ka, na, rm, ra, fm, fa, dm, da, pb, pw = _FELD[king_mask.bit_length() - 1]
+        checkers = (
+            (ka & kings) | (na & knights)
+            | (ra[rm & occupied] & qr) | (fa[fm & occupied] & qr) | (da[dm & occupied] & qb)
+            | (pb & wp) | (pw & bp)
+        ) & theirs
+        schach = -DOUBLE_CHECK_PENALTY if checkers.bit_count() >= 2 else -CHECK_PENALTY
+
+    total = material + zentrum + abtausch + schach
     return AMPLITUDE * math.tanh(total / SCALE)
+
+
+def _angriffe(
+    is_white: bool, own: int, occupied: int, own_pawns: int,
+    knights: int, bishops: int, rooks: int, queens: int, kings: int,
+) -> int:
+    """Alle Felder, die eine Seite angreift (auch eigene Figuren zählen als angegriffen = gedeckt)."""
+    if is_white:
+        attacks = ((own_pawns & _NOT_FILE_A) << 7) | ((own_pawns & _NOT_FILE_H) << 9)
+    else:
+        attacks = ((own_pawns & _NOT_FILE_A) >> 9) | ((own_pawns & _NOT_FILE_H) >> 7)
+    feld = _FELD
+    pieces = (knights | kings) & own
+    while pieces:
+        lowest = pieces & -pieces
+        entry = feld[lowest.bit_length() - 1]
+        attacks |= entry[1] if lowest & knights else entry[0]
+        pieces ^= lowest
+    pieces = (rooks | queens) & own
+    while pieces:
+        lowest = pieces & -pieces
+        entry = feld[lowest.bit_length() - 1]
+        attacks |= entry[3][entry[2] & occupied] | entry[5][entry[4] & occupied]
+        pieces ^= lowest
+    pieces = (bishops | queens) & own
+    while pieces:
+        lowest = pieces & -pieces
+        entry = feld[lowest.bit_length() - 1]
+        attacks |= entry[7][entry[6] & occupied]
+        pieces ^= lowest
+    return attacks & _BB_ALL
+
+
+def _center(
+    mine: int, theirs: int, occupied: int, kings: int, knights: int,
+    qr: int, qb: int, wp: int, bp: int,
+) -> float:
+    balances = [
+        (attackers & mine).bit_count() - (attackers & theirs).bit_count()
+        for attackers in [
+            (ka & kings) | (na & knights)
+            | (ra[rm & occupied] & qr) | (fa[fm & occupied] & qr) | (da[dm & occupied] & qb)
+            | (pb & wp) | (pw & bp)
+            for ka, na, rm, ra, fm, fa, dm, da, pb, pw in _ZENTRUM_16
+        ]
+    ]
+    # Reihenfolge der Summe wie in _CENTER_SQUARES: erst die vier, dann die sechzehn.
+    score = 0.0
+    wert_4 = _ZENTRUM_4_WERT
+    for index in _ZENTRUM_4_INDEX:
+        score += wert_4[balances[index]]
+    wert_16 = _ZENTRUM_16_WERT
+    for balance in balances:
+        score += wert_16[balance]
+    return score
+
+
+def _best_exchange(
+    targets: int, own: int, other: int, occupied: int,
+    kings: int, knights: int, pawns: int, minors: int, rooks: int, queens: int,
+    qr: int, qb: int, wp: int, bp: int,
+) -> int:
+    """Wie best_exchange(), aber nur über die Ziele, die überhaupt angegriffen sind."""
+    best = 0
+    for pieces, value in ((queens, 9), (rooks, 5), (minors, 3), (pawns, 1)):
+        if best >= value:
+            break
+        group = pieces & targets
+        while group:
+            lowest = group & -group
+            group ^= lowest
+            gain = _see(lowest.bit_length() - 1, value, own, other, occupied,
+                        kings, knights, pawns, minors, rooks, queens, qr, qb, wp, bp)
+            if gain > best:
+                best = gain
+                if best >= value:
+                    break
+    return best
+
+
+def _see(
+    square: int, captured_value: int, own: int, other: int, occupied: int,
+    kings: int, knights: int, pawns: int, minors: int, rooks: int, queens: int,
+    qr: int, qb: int, wp: int, bp: int,
+) -> int:
+    """Abtauschrechnung auf 'square'; 'own' schlägt zuerst, dort steht eine Figur von 'other'."""
+    ka, na, rm, ra, fm, fa, dm, da, pb, pw = _FELD[square]
+    attackers = (
+        (ka & kings) | (na & knights)
+        | (ra[rm & occupied] & qr) | (fa[fm & occupied] & qr) | (da[dm & occupied] & qb)
+        | (pb & wp) | (pw & bp)
+    )
+    gains: list[int] = []
+    while True:
+        available = attackers & own & occupied
+        if not available:
+            break
+        candidates = available & kings
+        if candidates:
+            value = 0
+        else:
+            candidates = available & pawns
+            if candidates:
+                value = 1
+            else:
+                candidates = available & minors
+                if candidates:
+                    value = 3
+                else:
+                    candidates = available & rooks
+                    if candidates:
+                        value = 5
+                    else:
+                        candidates = available & queens
+                        if not candidates:
+                            break
+                        value = 9
+        gains.append(captured_value)
+        captured_value = value
+        occupied &= ~(candidates & -candidates)
+        # Nachrücken können nur Linienfiguren hinter der eben entfernten Figur.
+        attackers |= (ra[rm & occupied] & qr) | (fa[fm & occupied] & qr) | (da[dm & occupied] & qb)
+        attackers &= occupied
+        own, other = other, own
+
+    value = 0
+    for gain in reversed(gains):
+        value = max(0, gain - value)
+    return value
 
 
 def material(board: chess.Board, me: chess.Color) -> float:
@@ -125,23 +364,19 @@ def attackers_both(board: chess.Board, square: chess.Square, occupied: int) -> i
     Alle Angreifer beider Farben auf ein Feld, bei frei wählbarer Belegung.
 
     Dasselbe wie attackers_mask(WHITE) | attackers_mask(BLACK) aus python-chess,
-    aber in einem Durchgang statt in zweien. Diese Abfrage ist der innerste
-    Baustein von Zentrum und Abtauschbewertung und läuft beim Vorausrechnen
-    hunderttausendfach; die Hälfte der Arbeit zu sparen lohnt sich hier.
+    aber in einem Durchgang statt in zweien.
     """
-    rank_pieces = chess.BB_RANK_MASKS[square] & occupied
-    file_pieces = chess.BB_FILE_MASKS[square] & occupied
-    diag_pieces = chess.BB_DIAG_MASKS[square] & occupied
+    ka, na, rm, ra, fm, fa, dm, da, pb, pw = _FELD[square]
     queens_and_rooks = board.queens | board.rooks
     queens_and_bishops = board.queens | board.bishops
     return (
-        (chess.BB_KING_ATTACKS[square] & board.kings)
-        | (chess.BB_KNIGHT_ATTACKS[square] & board.knights)
-        | (chess.BB_RANK_ATTACKS[square][rank_pieces] & queens_and_rooks)
-        | (chess.BB_FILE_ATTACKS[square][file_pieces] & queens_and_rooks)
-        | (chess.BB_DIAG_ATTACKS[square][diag_pieces] & queens_and_bishops)
-        | (chess.BB_PAWN_ATTACKS[chess.BLACK][square] & board.pawns & board.occupied_co[chess.WHITE])
-        | (chess.BB_PAWN_ATTACKS[chess.WHITE][square] & board.pawns & board.occupied_co[chess.BLACK])
+        (ka & board.kings)
+        | (na & board.knights)
+        | (ra[rm & occupied] & queens_and_rooks)
+        | (fa[fm & occupied] & queens_and_rooks)
+        | (da[dm & occupied] & queens_and_bishops)
+        | (pb & board.pawns & board.occupied_co[chess.WHITE])
+        | (pw & board.pawns & board.occupied_co[chess.BLACK])
     )
 
 
@@ -154,13 +389,11 @@ def center(board: chess.Board, me: chess.Color) -> float:
     Figur aus dem Zentrum zu nehmen kostet daher fast nichts, solange die
     Oberhand bleibt — und viel, sobald sie kippt.
     """
-    score = 0.0
-    mine, theirs, occupied = board.occupied_co[me], board.occupied_co[not me], board.occupied
-    for square, weight in _CENTER_SQUARES:
-        attackers = attackers_both(board, square, occupied)
-        balance = chess.popcount(attackers & mine) - chess.popcount(attackers & theirs)
-        score += weight * math.tanh(CENTER_SATURATION * balance)
-    return score
+    white, black = board.occupied_co[chess.WHITE], board.occupied_co[chess.BLACK]
+    return _center(
+        board.occupied_co[me], board.occupied_co[not me], board.occupied, board.kings, board.knights,
+        board.queens | board.rooks, board.queens | board.bishops, board.pawns & white, board.pawns & black,
+    )
 
 
 def exchange(board: chess.Board, me: chess.Color) -> float:
@@ -205,24 +438,15 @@ def best_exchange(board: chess.Board, side: chess.Color) -> int:
     und die Prüfung bricht ab. Am Ergebnis ändert das nichts, denn das Maximum
     hängt nicht von der Reihenfolge ab.
     """
-    best = 0
-    enemy, mine, occupied = board.occupied_co[not side], board.occupied_co[side], board.occupied
-    for pieces, value in (
-        (board.queens, PIECE_VALUES[chess.QUEEN]),
-        (board.rooks, PIECE_VALUES[chess.ROOK]),
-        (board.bishops | board.knights, PIECE_VALUES[chess.BISHOP]),
-        (board.pawns, PIECE_VALUES[chess.PAWN]),
-    ):
-        if best >= value:
-            break
-        for square in chess.scan_forward(pieces & enemy):
-            if attackers_both(board, square, occupied) & mine:
-                gain = static_exchange(board, square, side)
-                if gain > best:
-                    best = gain
-                    if best >= value:
-                        break
-    return best
+    white, black = board.occupied_co[chess.WHITE], board.occupied_co[chess.BLACK]
+    own, other = board.occupied_co[side], board.occupied_co[not side]
+    pawns, knights, bishops = board.pawns, board.knights, board.bishops
+    rooks, queens, kings = board.rooks, board.queens, board.kings
+    attacks = _angriffe(bool(side), own, board.occupied, pawns & own, knights, bishops, rooks, queens, kings)
+    return _best_exchange(
+        other & attacks, own, other, board.occupied, kings, knights, pawns, knights | bishops,
+        rooks, queens, queens | rooks, queens | bishops, pawns & white, pawns & black,
+    )
 
 
 def static_exchange(board: chess.Board, square: int, side: chess.Color) -> int:
@@ -246,42 +470,17 @@ def static_exchange(board: chess.Board, square: int, side: chess.Color) -> int:
     statt des Springers wegnimmt, öffnet unter Umständen eine andere
     Röntgenlinie und bekommt einen anderen Wert.
     """
-    if not board.occupied_co[not side] & chess.BB_SQUARES[square]:
+    other = board.occupied_co[not side]
+    if not other & chess.BB_SQUARES[square]:
         return 0       # leeres Feld oder eigene Figur
-
-    occupied = board.occupied
-    attackers = attackers_both(board, square, occupied)
-    gains: list[int] = []
-    captured_value = PIECE_VALUES[board.piece_type_at(square)]
-    turn = side
-    by_value = (
-        (board.kings, PIECE_VALUES[chess.KING]),
-        (board.pawns, PIECE_VALUES[chess.PAWN]),
-        (board.knights | board.bishops, PIECE_VALUES[chess.KNIGHT]),
-        (board.rooks, PIECE_VALUES[chess.ROOK]),
-        (board.queens, PIECE_VALUES[chess.QUEEN]),
+    white, black = board.occupied_co[chess.WHITE], board.occupied_co[chess.BLACK]
+    pawns, knights, bishops = board.pawns, board.knights, board.bishops
+    rooks, queens, kings = board.rooks, board.queens, board.kings
+    return _see(
+        square, PIECE_VALUES[board.piece_type_at(square)], board.occupied_co[side], other, board.occupied,
+        kings, knights, pawns, knights | bishops, rooks, queens,
+        queens | rooks, queens | bishops, pawns & white, pawns & black,
     )
-
-    while True:
-        available = attackers & board.occupied_co[turn] & occupied
-        if not available:
-            break
-        for pieces, value in by_value:
-            candidates = available & pieces
-            if candidates:
-                lowest = candidates & -candidates
-                break
-        gains.append(captured_value)
-        captured_value = value
-        occupied &= ~lowest
-        attackers |= attackers_both(board, square, occupied)
-        attackers &= occupied
-        turn = not turn
-
-    value = 0
-    for gain in reversed(gains):
-        value = max(0, gain - value)
-    return value
 
 
 def loses_material(board: chess.Board, move: chess.Move) -> bool:
