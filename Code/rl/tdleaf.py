@@ -108,14 +108,14 @@ def play_episode_tdleaf(
     leaves: list[tuple[int, np.ndarray, float, float]] = []   # (t, Merkmale, Φ, Faktor)
     result, plies = "truncated", 0
     # Mit der schnellen Suche wird jede Stellung der Partie nur einmal bewertet.
-    cache = None
+    mit_cache: dict = {}
     if options.schnell:
         from .suche2 import Bewertungscache
 
-        cache = Bewertungscache()
+        mit_cache = {"cache": Bewertungscache()}
 
     while plies < max_plies:
-        found = search(board, net, depth, gamma, quiescence_plies, options, cache)
+        found = search(board, net, depth, gamma, quiescence_plies, options, **mit_cache)
         if found.move is None:
             break
         leaf = leaf_of(board, found.pv)
@@ -153,7 +153,7 @@ def play_episode_tdleaf(
     # Partie eigentlich weiter, also wird mit einer letzten Suche gebootstrappt.
     following = search_values[1:]
     if outcomes[-1] is None:
-        following.append(search(board, net, depth, gamma, quiescence_plies, options, cache).value)
+        following.append(search(board, net, depth, gamma, quiescence_plies, options, **mit_cache).value)
 
     targets = np.array(
         [
