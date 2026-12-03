@@ -1,0 +1,16 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "I_Buy_Kids"]
+[Black "GermeCodes"]
+[Result "0-1"]
+[BlackElo "542"]
+[Termination "GermeCodes gewinnt durch Schachmatt"]
+[TimeControl "600"]
+[WhiteElo "500"]
+
+1. e4 e6 2. d3 d5 3. h4 Nf6 4. Bg5 dxe4 5. Bxf6 Qxf6 6. dxe4 Qxb2 7. Nd2 Bd7 8.
+Nc4 Qc3+ 9. Qd2 Qxa1+ 10. Ke2 Bb5 11. Qb4 Bxb4 12. Ke3 Qc3+ 13. Kf4 Na6 14. Ne2
+g5+ 15. Kxg5 Qxc4 16. Nf4 Qc5+ 17. Kf6 Qc3+ 18. Kg5 f6+ 19. Kh6 c6 20. Kg7 f5+
+21. e5 Qxe5+ 22. Kh6 Qxf4+ 23. Kg7 Bc3# 0-1

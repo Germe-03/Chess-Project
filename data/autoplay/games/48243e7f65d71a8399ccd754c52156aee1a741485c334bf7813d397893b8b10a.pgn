@@ -1,0 +1,13 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "GermeCodes"]
+[Black "MarasliFatih"]
+[Result "1-0"]
+[BlackElo "247"]
+[Termination "GermeCodes hat durch Aufgabe gewonnen"]
+[TimeControl "600"]
+[WhiteElo "271"]
+
+1. e3 e5 2. d4 Nf6 3. dxe5 Nd5 4. Qxd5 1-0

@@ -1,0 +1,26 @@
+{
+  "captured_at": "2026-12-03T13:20:14.924963+00:00",
+  "final_fen": "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+  "game_id": "551f4869b06a8f896e7391781e06cc9b23b5a432786f72ca3342730ac57faad0",
+  "headers": {
+    "Black": "GermeCodes",
+    "BlackElo": "320",
+    "Date": "2026.12.03",
+    "Event": "Live Chess",
+    "Result": "0-1",
+    "Round": "?",
+    "Site": "Chess.com",
+    "Termination": "GermeCodes hat durch Aufgabe gewonnen",
+    "TimeControl": "600",
+    "White": "7hdkeki4g0",
+    "WhiteElo": "294"
+  },
+  "moves": [
+    "e2e4",
+    "e7e6"
+  ],
+  "result": "0-1",
+  "schema_version": 1,
+  "source": "browser",
+  "start_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+}

@@ -1,0 +1,16 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "GermeCodes"]
+[Black "NGA1739"]
+[Result "1-0"]
+[BlackElo "259"]
+[Termination "GermeCodes hat durch Aufgabe gewonnen"]
+[TimeControl "600"]
+[WhiteElo "288"]
+
+1. e3 e5 2. d4 Nf6 3. dxe5 Ne4 4. Qd4 f5 5. exf6 Nxf6 6. Qe5+ Kf7 7. Bd2 Bd6 8.
+Qf5 g6 9. Qd3 Nc6 10. Qc4+ Ke7 11. Nf3 b5 12. Qb3 a6 13. c4 b4 14. Ng5 h6 15.
+c5 Bxc5 16. Nf7 Qg8 17. Nxh8 Qxh8 18. Qc2 a5 19. Qxc5+ d6 20. Qxc6 Ra6 21. Bxa6
+Bxa6 1-0

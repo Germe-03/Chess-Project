@@ -1,0 +1,13 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "redazlala-houssam"]
+[Black "GermeCodes"]
+[Result "0-1"]
+[BlackElo "304"]
+[Termination "GermeCodes hat durch Aufgabe gewonnen"]
+[TimeControl "600"]
+[WhiteElo "271"]
+
+1. e4 e6 2. Bd3 Qg5 3. Nh3 Qxg2 4. Rf1 Qxh3 5. b3 c5 6. c4 Qxd3 7. Qe2 0-1

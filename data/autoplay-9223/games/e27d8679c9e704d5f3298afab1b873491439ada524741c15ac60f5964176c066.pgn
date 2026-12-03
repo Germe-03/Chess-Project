@@ -1,0 +1,16 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "GermeIsCool"]
+[Black "RevealingSymbolism"]
+[Result "1-0"]
+[BlackElo "389"]
+[Termination "GermeIsCool gewinnt durch Schachmatt"]
+[TimeControl "600"]
+[WhiteElo "501"]
+
+1. e3 c5 2. d4 b6 3. c4 Nc6 4. d5 Nb4 5. a3 Na6 6. Bd2 Bb7 7. Nc3 e6 8. Nf3
+exd5 9. Nxd5 Nc7 10. Qb3 b5 11. O-O-O a6 12. Nxc7+ Qxc7 13. cxb5 axb5 14. Bxb5
+Bd6 15. Bc3 c4 16. Bxc4 Bxa3 17. bxa3 Nf6 18. Be5 Ne4 19. Bxc7 Nxf2 20. Bxf7+
+Ke7 21. Bd6+ Kf6 22. Be5+ Ke7 23. Bd6+ Kd8 24. Qxb7 Nxh1 25. Qxa8# 1-0

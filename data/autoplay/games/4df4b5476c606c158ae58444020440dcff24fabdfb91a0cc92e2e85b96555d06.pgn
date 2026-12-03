@@ -1,0 +1,17 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "GermeCodes"]
+[Black "cmcwil23"]
+[Result "1-0"]
+[BlackElo "493"]
+[Termination "GermeCodes gewinnt durch Schachmatt"]
+[TimeControl "600"]
+[WhiteElo "494"]
+
+1. e3 c6 2. Qh5 e5 3. d4 g6 4. Qxe5+ Be7 5. Qxh8 Bb4+ 6. Bd2 Bd6 7. Qxg8+ Bf8
+8. Nf3 d5 9. c4 dxc4 10. Ne5 Qf6 11. Qxh7 Na6 12. Be2 Bf5 13. f3 O-O-O 14. Nc3
+Nb4 15. Rd1 Bd6 16. Nxf7 Rd7 17. Bxc4 Rxf7 18. Qxf7 Qh4+ 19. g3 Qh6 20. Qf6
+Nc2+ 21. Ke2 Bh3 22. Qxd6 a6 23. Be6+ Bxe6 24. Qxe6+ Kc7 25. Ne4 Nb4 26. Qf7+
+Kb6 27. Bxb4 a5 28. Bf8 Qh3 29. Bc5+ Kb5 30. Qxb7+ Kc4 31. Qb3# 1-0

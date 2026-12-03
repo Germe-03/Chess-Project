@@ -1,0 +1,22 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "gianovanoudheusden"]
+[Black "GermeCodes"]
+[Result "0-1"]
+[BlackElo "351"]
+[Termination "GermeCodes gewinnt - Gegner hat die Partie verlassen"]
+[TimeControl "600"]
+[WhiteElo "381"]
+
+1. e4 e6 2. Qh5 d5 3. exd5 Qxd5 4. Qxd5 exd5 5. Nc3 Be6 6. Nb5 Na6 7. Nd4 c5 8.
+Bxa6 bxa6 9. Nxe6 fxe6 10. Nf3 Rb8 11. b3 Be7 12. Bb2 Nf6 13. Be5 Rd8 14. Ng5
+Kd7 15. Nf7 Rhf8 16. Nxd8 Rxd8 17. Bxf6 Bxf6 18. O-O-O Bd4 19. c4 Bxf2 20. cxd5
+exd5 21. Rhf1 Rf8 22. Kc2 Rf7 23. Kd3 Kd8 24. Kc3 Kc7 25. d4 cxd4+ 26. Kb4 Rf5
+27. Ka5 Rf6 28. g4 Rf4 29. Kxa6 Kd8 30. Kxa7 g5 31. Kb6 Kd7 32. Kc5 Ke6 33.
+Rxd4 Bxd4+ 34. Kc6 Rxf1 35. a4 Rc1+ 36. Kb5 Ke7 37. a5 Rc3 38. a6 Bf6 39. a7
+Rc8 40. Kb6 d4 41. Kb7 Rd8 42. a8=Q Rxa8 43. Kxa8 Ke6 44. b4 Kd6 45. b5 d3 46.
+b6 d2 47. b7 Ke7 48. b8=Q d1=Q 49. Qb7+ Kd6 50. Qb6+ Ke5 51. Qb5+ Ke6 52. Qe8+
+Kd6 53. h3 Qf3+ 54. Kb8 Qb3+ 55. Ka7 Qa3+ 56. Kb7 Qb3+ 57. Kc8 Qe6+ 58. Kb7
+Qxe8 0-1

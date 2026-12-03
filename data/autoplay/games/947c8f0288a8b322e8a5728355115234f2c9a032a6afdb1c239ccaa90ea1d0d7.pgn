@@ -1,0 +1,14 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.03"]
+[Round "?"]
+[White "littlerunne"]
+[Black "GermeCodes"]
+[Result "0-1"]
+[BlackElo "365"]
+[Termination "GermeCodes hat durch Aufgabe gewonnen"]
+[TimeControl "600"]
+[WhiteElo "341"]
+
+1. d4 e6 2. Bf4 d5 3. e3 Bd7 4. Bd3 Nf6 5. Bg5 c5 6. Bxf6 Qxf6 7. Qh5 g6 8. Qe2
+0-1
