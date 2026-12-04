@@ -265,6 +265,39 @@
           "elo_fehler": 21.3,
           "eroeffnung_start": 10000,
           "eroeffnung_ende": 10070
+        },
+        "messlatte": {
+          "elo": 1495,
+          "elo_fehler": 15.4,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              142,
+              5,
+              53
+            ],
+            "1600": [
+              48,
+              4,
+              148
+            ],
+            "1800": [
+              21,
+              6,
+              173
+            ],
+            "2000": [
+              18,
+              2,
+              180
+            ]
+          },
+          "basis_v11.1_gleicher_rechner": {
+            "elo": 1479,
+            "elo_fehler": 15.6
+          }
         }
       }
     }

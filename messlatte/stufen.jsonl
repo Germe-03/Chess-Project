@@ -14,3 +14,7 @@
 {"version": "v11.1", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-03T22:59", "stufe": 1600, "sieg": 48, "remis": 6, "niederlage": 146, "punkte": 51.0, "leistung": 1414.0}
 {"version": "v11.1", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-03T23:11", "stufe": 1800, "sieg": 21, "remis": 3, "niederlage": 176, "punkte": 22.5, "leistung": 1441.0}
 {"version": "v11.1", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-03T23:22", "stufe": 2000, "sieg": 13, "remis": 2, "niederlage": 185, "punkte": 14.0, "leistung": 1551.0}
+{"version": "v12", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-04T04:15", "stufe": 1400, "sieg": 142, "remis": 5, "niederlage": 53, "punkte": 144.5, "leistung": 1566.0}
+{"version": "v12", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-04T04:27", "stufe": 1600, "sieg": 48, "remis": 4, "niederlage": 148, "punkte": 50.0, "leistung": 1409.0}
+{"version": "v12", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-04T04:40", "stufe": 1800, "sieg": 21, "remis": 6, "niederlage": 173, "punkte": 24.0, "leistung": 1454.0}
+{"version": "v12", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-04T04:52", "stufe": 2000, "sieg": 18, "remis": 2, "niederlage": 180, "punkte": 19.0, "leistung": 1608.0}
