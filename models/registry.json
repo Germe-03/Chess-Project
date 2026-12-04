@@ -239,6 +239,34 @@
       "schnelle_suche": true,
       "notes": "Wie v11, aber 4 Halbzüge Vorausschau. Nur lokal.",
       "results": {}
+    },
+    {
+      "name": "v12",
+      "file": "full_v9.npz",
+      "trained": "2026-12-04",
+      "episodes": 0,
+      "parent": "v11.1",
+      "search_depth": 4,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "notes": "Netz von v9 unverändert, Suche wie v11.1 (4 Halbzüge, schnelle Suche), dazu Schach in der Ruhesuche: Steht die Zugpartei dort im Schach, gibt es kein Stehenbleiben mehr, alle Ausweichzüge werden geprüft. Zeigt, was diese Korrektur allein bringt. Erste Version nach der Annahmeregel: per SPRT auf frischen Eröffnungen gegen v11.1 angenommen. Nur lokal.",
+      "results": {
+        "sprt_vs_v11.1": {
+          "entscheidung": "angenommen",
+          "partien": 140,
+          "sieg": 67,
+          "remis": 27,
+          "niederlage": 46,
+          "punkte": 0.575,
+          "llr": 2.945,
+          "elo_differenz": 52.5,
+          "elo_fehler": 21.3,
+          "eroeffnung_start": 10000,
+          "eroeffnung_ende": 10070
+        }
+      }
     }
   ],
   "messprotokoll": {
