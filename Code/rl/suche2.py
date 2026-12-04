@@ -78,7 +78,7 @@ class Bewertungscache:
     bleibt. Für eine Partie oder eine Folge von Suchen mit demselben Netz.
     """
 
-    def __init__(self, grenze: int = 400_000):
+    def __init__(self, grenze: int = 50_000):
         self.terms: dict[_TranspositionKey, float | None] = {}
         self.totals: dict[_TranspositionKey, float] = {}
         self.grenze = grenze
