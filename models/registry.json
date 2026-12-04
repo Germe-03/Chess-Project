@@ -300,6 +300,34 @@
           }
         }
       }
+    },
+    {
+      "name": "v13",
+      "file": "full_v13.npz",
+      "trained": "2026-12-05",
+      "episodes": 0,
+      "parent": "v12",
+      "search_depth": 4,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "notes": "Netz von v9, Ausgangsgewichte (W2, b2) mit 0.7 multipliziert, Suche wie v12. Kein neues Training: Die Netzausgabe V war gegenüber dem Potential Φ zu laut. Gegenprobe: dasselbe Netz mit Faktor 1.5 verliert gegen v12 130 ± 45 Elo. Per SPRT auf frischen Eröffnungen gegen v12 angenommen. Nur lokal.",
+      "results": {
+        "sprt_vs_v12": {
+          "entscheidung": "angenommen",
+          "partien": 208,
+          "sieg": 105,
+          "remis": 35,
+          "niederlage": 68,
+          "punkte": 0.5889,
+          "llr": 3.253,
+          "elo_differenz": 62.5,
+          "elo_fehler": 23.4,
+          "eroeffnung_start": 10443,
+          "eroeffnung_ende": 10547
+        }
+      }
     }
   ],
   "messprotokoll": {
