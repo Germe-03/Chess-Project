@@ -1,6 +1,6 @@
 # Entscheidung: Suche und Bewertung in Rust
 
-Entschieden am 2026-12-05 vom Projektinhaber, nach den Messungen vom 3. bis 5. Dezember. Stand: beschlossen, noch nicht umgesetzt.
+Entschieden am 2026-12-05 vom Projektinhaber, nach den Messungen vom 3. bis 5. Dezember. Stand: umgesetzt am selben Tag, v14 gemessen (siehe [Umsetzung und Ergebnis](#umsetzung-und-ergebnis)).
 
 ## Anlass
 
@@ -46,3 +46,78 @@ Suche, Ruhesuche, Potential Φ und Netzauswertung werden in Rust neu geschrieben
 - Die Webseite auf render.com baut nur Python. Solange dort kein Rust-Binary gebaut wird, bleiben Rust-Versionen lokal und beim Lichess-Bot.
 - Training über die Rust-Suche (Blattstellung und Hauptvariante zurückgeben) kommt erst, wenn die Engine gemessen ist.
 - `tests/test_testbench.py::test_pruefbericht_passt_zur_registry` ist rot, seit v12 eingetragen ist: Der Prüfstand braucht die Theorie-Dateien von v10 (`theorie/buch.bin`, `theorie/syzygy`), die auf dem Messrechner fehlen.
+
+## Umsetzung und Ergebnis
+
+Umgesetzt am 2026-12-05. Alle Zahlen gemessen auf dem Apple M3 Pro; Protokolle in `messlatte/sprt.jsonl`, `messlatte/stufen.jsonl` und `messlatte/ergebnisse.json`.
+
+### Was gebaut wurde
+
+- `engine/` (Cargo, einzige Crate `shakmaty` 0.30): `eval.rs` (Netz und Φ), `search.rs` (Suche, Ruhesuche, Zugreihenfolge wie python-chess), `main.rs` (UCI). Bauen: `cd engine && cargo build --release`.
+- `Code/rl/export_gewichte.py` schreibt die Gewichte einer `.npz` in ein flaches Binärformat nach `engine/gewichte/` (abgeleitet, nicht im Repo; der Name enthält den Hash der Quelle).
+- `Code/rl/uci_engine.py` bindet die Engine über `chess.engine` an. Eine Version mit Rust-Engine trägt in `models/registry.json` das Feld `"uci"`; `sprt.py` (`--neu-uci`, `--alt-uci`, `--neu-zeit`, `--alt-tiefe`) und `messlatte.py` (`--zeit`) spielen sie darüber. Die Weboberfläche blendet solche Versionen aus.
+- `Code/rl/schaukampf.py` zeichnet Partien auf und gibt sie als HTML-Seite zum Abspielen aus (für Präsentationen).
+
+### Gleichheit mit der Python-Suche
+
+Geprüft in `tests/test_rust_engine.py` und mit Vergleichsläufen:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Reihenfolge der legalen Züge, 3610 Stellungen | gleich in allen |
+| V (Netz), float32 | Abweichung höchstens 4e-8 |
+| Φ, float64 | Abweichung höchstens 7e-18 |
+| Suche ohne Tabelle und Reduktionen, Tiefe 3, 60 Stellungen | gleicher Zug in 60, Wert bis 6e-8 |
+| Suche wie v13, Tiefe 4, 150 Stellungen | gleicher Zug in 150, Wert bis 6e-8 |
+| 8 ganze Partien, Tiefe 4, Option `Pythontreu` | gleicher Zug und Wert in 1124 von 1124 Zügen |
+| dieselben Partien ohne die Option | 3 von 1124 Zügen mit anderem Wert oder Zug |
+| SPRT Rust Tiefe 4 gegen v13 | 16 S / 1 R / 15 N, 15 von 16 Paaren genau 1:1 |
+
+Eine der 80 Referenzstellungen in `tests/fixtures/referenz_potential.json` ist nicht legal (Weiss im Schach, Schwarz am Zug); die Engine lehnt sie ab, der Test lässt sie aus.
+
+**Ein Unterschied bleibt, bewusst.** Die Python-Suche legt ihren Bewertungs-Cache je Suche neu an, und ihr Schlüssel unterscheidet nicht, ob das En-passant-Merkmal des Netzes gesetzt ist (Doppelschritt ohne legales Schlagen). Zwei solche Stellungen teilen sich dort den Wert derjenigen, die zuerst bewertet wurde. Die Engine behält den Cache zwischen den Zügen und nimmt das Merkmal in den Schlüssel; die Bewertung hängt damit nicht mehr von der Reihenfolge ab. Mit der UCI-Option `Pythontreu` rechnet sie genau wie Python, das dient nur dem Vergleich. Der erste SPRT (13 S / 2 R / 17 N) lief noch ohne diese Bereinigung und zusätzlich mit einer Anbindung, die Partien bei fünffacher Wiederholung beendete; beides ist behoben.
+
+### Tempo und Tiefe
+
+Die Engine bewertet rund 700 000 Stellungen pro Sekunde auf einem Kern (Python: 10 000 bis 17 000). Zeit pro Zug in ganzen Partien (679 Züge):
+
+| Tiefe | Mittel | Median | 90 % | längster Zug |
+|---|---|---|---|---|
+| 6 | 47 ms | 5 ms | 123 ms | 1.1 s |
+| 7 | 87 ms | 9 ms | 237 ms | 1.8 s |
+| 8 | 256 ms | 23 ms | 801 ms | 5.8 s |
+| 9 | 564 ms | 61 ms | 1.5 s | 9.8 s |
+
+Jeder Halbzug mehr gewinnt im direkten Vergleich, je 32 Partien, gleiches Netz:
+
+| Vergleich | Punkte | Elo-Differenz (Selbstvergleich) |
+|---|---|---|
+| Tiefe 5 gegen 4 | 79.7 % | +238 ± 68 |
+| Tiefe 6 gegen 5 | 79.7 % | +238 ± 59 |
+| Tiefe 7 gegen 6 | 75.0 % | +191 ± 50 |
+| Tiefe 8 gegen 7 | 68.8 % | +137 ± 42 |
+| 0.2 s pro Zug gegen Tiefe 8 | 23.4 % | -206 ± 54 |
+
+**Bedenkzeit: feste Tiefe 8.** Das feste Zeitbudget von 0.2 s verliert klar. Die aus Python übernommene Zeitregel beginnt nach 40 % des Budgets keine neue Runde mehr und verwirft eine abgebrochene; in den schweren Mittelspielstellungen endet sie deshalb bei Tiefe 5 bis 7 (rund 28 % der Züge), während sie im Endspiel Tiefe 12 und mehr erreicht. Tiefe 8 braucht im Mittel 0.26 s, also etwa so viel wie Stockfish in der Messlatte, aber einzelne Züge bis rund 6 s.
+
+### v14
+
+Netz von v13 unverändert, Rust-Engine, 8 Halbzüge. SPRT gegen v13 auf frischen Eröffnungen: 32 Siege aus 32 Partien.
+
+| Stufe | v13 (Python, 4 Halbzüge) | v14 (Rust, 8 Halbzüge) |
+|---|---|---|
+| 1400 | 144.5 / 200 | 194.5 / 200 |
+| 1600 | 48.0 / 200 | 133.0 / 200 |
+| 1800 | 26.5 / 200 | 119.5 / 200 |
+| 2000 | 14.0 / 200 | 72.5 / 200 |
+| **Messlatte** | **1489 ± 16** | **1848 ± 15** |
+
+Die Annahme ist damit bestätigt: Bei gleichem Netz und gleicher Suche bringen vier Halbzüge mehr rund 360 Elo auf der Messlatte. Die Grenzen der Messlatte gelten weiter (keine FIDE-Elo, Stockfishs `UCI_Elo` ist für längere Bedenkzeit geeicht). Die Stufen sind unter sich nicht stimmig: Gegen 1800 holt v14 fast so viel wie gegen 1600.
+
+### Offen
+
+- **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.
+- **Lichess-Bot.** `Code/lichess_bot.py` lädt Versionen noch über den Python-Pfad und kann v14 nicht spielen. Für Partien mit Uhr braucht die Engine zudem eine bessere Zeiteinteilung als die 40-Prozent-Regel.
+- **Prüfstand.** `Code/rl/testbench.py` rechnet alle Versionen über den Python-Pfad und kennt das Feld `"uci"` nicht; v14 fehlt im Prüfbericht wie schon v12 und v13.
+- **Aktive Version.** Aktiv bleibt v9; v14 ist eingetragen, nicht aktiviert.
+- Weiterhin offen wie oben: Training über die Rust-Suche, render.com.

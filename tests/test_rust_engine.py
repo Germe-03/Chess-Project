@@ -203,3 +203,16 @@ def test_sprt_rust_gegen_python_spielt_dieselben_partien():
     assert ergebnis["partien"] == 6
     assert ergebnis["paare"]["0.5"] == 3
     assert ergebnis["sieg"] == ergebnis["niederlage"]
+
+
+def test_schaukampf_schreibt_abspielbare_seite(tmp_path):
+    """Eine kurze Partie Rust gegen Rust landet samt Stellungen und Suchdaten in der HTML-Datei."""
+    from Code.rl import schaukampf
+
+    if registry.uci_version("v14") is None:
+        pytest.skip("v14 nicht eingetragen")
+    partie = schaukampf.spiele("v14", "v14", nummer=40_000, a_weiss=True, max_plies=6)
+    gespielt = [s for s in partie["schritte"] if s.get("seite")]
+    assert len(gespielt) == 6 and all(s["tiefe"] == 8 and s["stellungen"] > 0 for s in gespielt)
+    seite = schaukampf.schreibe_html([partie], "v14 gegen v14", tmp_path / "probe.html").read_text(encoding="utf-8")
+    assert "/*DATEN*/null" not in seite and gespielt[-1]["fen"] in seite

@@ -364,6 +364,73 @@
           "entscheidung": "nicht entschieden"
         }
       }
+    },
+    {
+      "name": "v14",
+      "file": "full_v13.npz",
+      "trained": "2026-12-05",
+      "episodes": 0,
+      "parent": "v13",
+      "search_depth": 8,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "uci": {
+        "programm": "engine/target/release/schach-engine"
+      },
+      "notes": "Netz von v13 unverändert, Suche und Bewertung in Rust (engine/, über UCI), 8 Halbzüge statt 4. Gleiche Suche wie v13 (bei Tiefe 4 Zug für Zug gleich, siehe docs/rust-suche.md), nur schneller und deshalb tiefer. Im Mittel 0.26 s pro Zug, einzelne Züge bis rund 6 s. Per SPRT auf frischen Eröffnungen gegen v13 angenommen. Nur lokal.",
+      "results": {
+        "sprt_vs_v13": {
+          "entscheidung": "angenommen",
+          "partien": 32,
+          "sieg": 32,
+          "remis": 0,
+          "niederlage": 0,
+          "punkte": 1.0,
+          "llr": 110.647,
+          "elo_differenz": 919.5,
+          "elo_fehler": 43.6,
+          "eroeffnung_start": 11079,
+          "eroeffnung_ende": 11095
+        },
+        "messlatte": {
+          "elo": 1848.0,
+          "elo_fehler": 15.0,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              192,
+              5,
+              3
+            ],
+            "1600": [
+              131,
+              4,
+              65
+            ],
+            "1800": [
+              117,
+              5,
+              78
+            ],
+            "2000": [
+              69,
+              7,
+              124
+            ]
+          }
+        },
+        "bedenkzeit": {
+          "art": "feste Tiefe 8",
+          "mittel_ms": 256,
+          "median_ms": 23,
+          "max_ms": 5751,
+          "gemessen_an": "679 Züge aus 4 Partien gegen sich selbst, ein Kern, Apple M3 Pro"
+        }
+      }
     }
   ],
   "messprotokoll": {
