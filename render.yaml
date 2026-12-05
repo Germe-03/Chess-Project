@@ -7,6 +7,9 @@ services:
     runtime: python
     plan: free
     branch: main
+    # Neue Version erst ausrollen, wenn die GitHub-Prüfungen (supply-chain.yml)
+    # bestanden sind: Supply-Chain-Prüfung als Freigabe vor dem Deployment.
+    autoDeployTrigger: checksPass
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn Code.main:app --host 0.0.0.0 --port $PORT
     envVars:
