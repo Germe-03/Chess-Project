@@ -35,6 +35,11 @@ Eröffnungsbuch oder hat sie höchstens fünf Steine, spielt sie den Theoriezug,
 sonst rechnet sie wie ihr Netz. Die Theorie-Dateien liegen nur lokal; wo sie
 fehlen (render.com), blendet sichtbare_versionen() solche Versionen aus.
 
+Ab v14 kann eine Version statt der Python-Suche die Rust-Engine verwenden
+(Feld "uci", siehe uci_engine.py). Netz, Tiefe und Deckel stehen weiter in den
+üblichen Feldern; die Webseite zeigt solche Versionen nicht an, denn dort gibt
+es das Programm nicht. v1 bis v13 haben das Feld nicht und spielen unverändert.
+
 Aufruf:
     python -m Code.rl.registry                  Versionen anzeigen
     python -m Code.rl.registry --activate v1    aktive Version umschalten
@@ -115,9 +120,40 @@ def theorie_optionen(name: str | None = None) -> TheorieOptionen:
     return TheorieOptionen(eroeffnung=bool(theorie.get("eroeffnung")), endspiel=bool(theorie.get("endspiel")))
 
 
+def uci_version(name: str, tiefe: int | None = None, zeit: float | None = None):
+    """
+    Beschreibung für die Rust-Engine (uci_engine.UciVersion), falls die Version
+    das Feld "uci" hat; sonst None. 'tiefe' oder 'zeit' ersetzen die Vorgabe
+    des Eintrags.
+    """
+    entry = find(name) or {}
+    uci = entry.get("uci")
+    if not uci:
+        return None
+    # Vorrang: verlangtes Zeitbudget, verlangte Tiefe, Zeitbudget des Eintrags, Tiefe des Eintrags.
+    if zeit is None and tiefe is None:
+        zeit = uci.get("zeit")
+    return uci_beschreibung(entry, uci.get("programm"), tiefe, zeit)
+
+
+def uci_beschreibung(entry: dict, programm: str | None = None, tiefe: int | None = None,
+                     zeit: float | None = None, modell: str | None = None):
+    """Rust-Engine mit Netz und Deckel eines Eintrags; auch für Versionen ohne das Feld "uci" (Vergleich)."""
+    from .uci_engine import UciVersion, programm_pfad
+
+    return UciVersion(
+        programm=str(programm_pfad(programm)), modell=modell or str(MODELS_DIR / entry["file"]),
+        tiefe=None if zeit is not None else int(tiefe or entry.get("search_depth", 1)),
+        zeit=zeit, cap=entry.get("cap"),
+    )
+
+
 def sichtbare_versionen() -> list[dict]:
-    """Versionen, die hier spielbar sind. Versionen mit Theorie nur, wenn deren Dateien vorhanden sind."""
-    return [v for v in versions() if verfuegbar(theorie_optionen(v["name"]))]
+    """
+    Versionen, die in der Weboberfläche spielbar sind. Versionen mit Theorie nur,
+    wenn deren Dateien vorhanden sind; Versionen mit Rust-Engine gar nicht.
+    """
+    return [v for v in versions() if verfuegbar(theorie_optionen(v["name"])) and not v.get("uci")]
 
 
 def load_model(name: str | None = None) -> ValueNet | None:
@@ -154,6 +190,7 @@ def register(
     activate: bool = True,
     options: SearchOptions = SearchOptions(),
     theorie: TheorieOptionen = KEINE,
+    uci: dict | None = None,
 ) -> dict:
     """Neue Version eintragen. Bestehende Einträge werden nicht überschrieben."""
     if find(name) is not None:
@@ -178,6 +215,8 @@ def register(
         entry["ruhe_schach"] = True
     if theorie:
         entry["theorie"] = {"eroeffnung": theorie.eroeffnung, "endspiel": theorie.endspiel}
+    if uci:
+        entry["uci"] = uci
     entry.update({"notes": notes, "results": {}})
     data.setdefault("versions", []).append(entry)
     if activate:
@@ -241,6 +280,9 @@ def main() -> None:
                    if theorie_optionen(v["name"])]
     if mit_theorie:
         print(f"Mit Schachtheorie (buch = Eröffnungsbuch, tb = Endspieltabellen): {', '.join(mit_theorie)}")
+    mit_rust = [f"{v['name']} ({uci_version(v['name']).kennung()})" for v in versions() if v.get("uci")]
+    if mit_rust:
+        print(f"Mit Rust-Engine (engine/, nur lokal): {', '.join(mit_rust)}")
 
 
 if __name__ == "__main__":

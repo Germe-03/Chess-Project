@@ -31,6 +31,8 @@ Aufruf:
     python -m Code.rl.sprt --neu runs/x/snapshots/ep2000.npz --wie v11.1 --alt v11.1
     python -m Code.rl.sprt --neu v11.1 --neu-ruhe-schach --alt v11.1          (nur die Suche ändern)
     python -m Code.rl.sprt ... --registrieren v12 --datei full_v12.npz --notes "..."
+    python -m Code.rl.sprt --neu v13 --neu-uci --alt v13                      (Rust-Engine gegen Python-Suche)
+    python -m Code.rl.sprt --neu v13 --neu-uci --neu-tiefe 6 --alt v13 --alt-uci ...
 """
 from __future__ import annotations
 
@@ -96,8 +98,15 @@ def naechste_eroeffnung(protokoll: Path = PROTOKOLL) -> int:
     return ende
 
 
-def _seite(name: str, wie: str | None, tiefe: int | None) -> tuple[str, int, SearchOptions, str]:
-    """Version oder Modelldatei -> (Pfad, Tiefe, Suchoptionen, Bezeichnung)."""
+def _seite(
+    name: str, wie: str | None, tiefe: int | None, uci: bool = False, zeit: float | None = None,
+) -> tuple[str, int, SearchOptions, str, object]:
+    """
+    Version oder Modelldatei -> (Pfad, Tiefe, Suchoptionen, Bezeichnung, UciVersion oder None).
+
+    Die Rust-Engine spielt, wenn die Version das Feld "uci" hat oder 'uci'
+    verlangt ist (dann mit Netz und Deckel der Vorlage).
+    """
     from . import registry
 
     if registry.find(name) is not None:
@@ -111,34 +120,51 @@ def _seite(name: str, wie: str | None, tiefe: int | None) -> tuple[str, int, Sea
         vorlage, pfad = wie, name
     if registry.theorie_optionen(vorlage):
         raise SystemExit("Der Test vergleicht Netz und Suche; Versionen mit Schachtheorie sind nicht vorgesehen.")
-    return pfad, tiefe or registry.search_depth(vorlage), registry.search_options(vorlage), name
+    eintrag = registry.find(vorlage)
+    feld = eintrag.get("uci") or {}
+    rust = None
+    if feld or uci:
+        # Vorrang: verlangtes Zeitbudget, verlangte Tiefe, Zeitbudget des Eintrags, Tiefe des Eintrags.
+        if zeit is None and tiefe is None:
+            zeit = feld.get("zeit")
+        rust = registry.uci_beschreibung(eintrag, feld.get("programm"),
+                                         tiefe=tiefe if zeit is None else None, zeit=zeit, modell=pfad)
+    elif zeit is not None:
+        raise SystemExit("Ein Zeitbudget gibt es nur für die Rust-Engine (--neu-uci / --alt-uci).")
+    return pfad, tiefe or registry.search_depth(vorlage), registry.search_options(vorlage), name, rust
 
 
 def teste(
-    neu: tuple[str, int, SearchOptions], alt: tuple[str, int, SearchOptions], workers: int,
+    neu: tuple, alt: tuple, workers: int,
     elo0: float = 0.0, elo1: float = 40.0, alpha: float = 0.05, beta: float = 0.05,
     max_partien: int = 600, erste_eroeffnung: int | None = None, max_plies: int = 400,
     melde=None,
 ) -> dict:
-    """Spielt Paare, bis der Test entschieden ist oder max_partien erreicht sind."""
+    """
+    Spielt Paare, bis der Test entschieden ist oder max_partien erreicht sind.
+
+    'neu' und 'alt' sind (Modelldatei, Tiefe, Suchoptionen), optional mit einer
+    uci_engine.UciVersion als viertem Eintrag: Dann spielt die Rust-Engine.
+    """
     from .parallel import Runner, eval_game_task
     from .valuenet import ValueNet
 
     unten, oben = schranken(alpha, beta)
     start = naechste_eroeffnung() if erste_eroeffnung is None else erste_eroeffnung
-    netz = ValueNet.load(neu[0])
-    gegner = ("modell", alt[0], alt[1], alt[2])
+    neu_uci = neu[3] if len(neu) > 3 else None
+    alt_uci = alt[3] if len(alt) > 3 else None
+    gegner = ("uci", alt_uci) if alt_uci is not None else ("modell", alt[0], alt[1], alt[2])
     paare: list[float] = []
     zaehler = {"win": 0, "draw": 0, "loss": 0}
     entscheidung = "offen"
     schub = max(1, workers // 2) if workers > 1 else 1
     with Runner(workers) as runner:
-        geteilt = runner.share(netz, 0)
+        geteilt = runner.share(ValueNet.load(neu[0]), 0) if neu_uci is None else None
         while len(paare) * 2 < max_partien and entscheidung == "offen":
             nummern = range(start + len(paare), start + len(paare) + min(schub, max_partien // 2 - len(paare)))
             jobs = [
                 (geteilt, {"game": farbe, "seed": 0, "gamma": 0.99, "depth": neu[1], "opponent": gegner,
-                           "max_plies": max_plies, "options": neu[2], "opening": nummer})
+                           "max_plies": max_plies, "options": neu[2], "opening": nummer, "uci": neu_uci})
                 for nummer in nummern for farbe in (0, 1)
             ]
             ergebnisse = runner.map(eval_game_task, jobs)
@@ -180,6 +206,12 @@ def main() -> None:
     parser.add_argument("--neu-tiefe", type=int, default=None)
     parser.add_argument("--neu-ruhe-schach", action="store_true",
                         help="Neue Seite mit Schach-Verlängerung in der Ruhesuche")
+    parser.add_argument("--neu-uci", action="store_true",
+                        help="Neue Seite mit der Rust-Engine (Netz und Deckel wie die Version)")
+    parser.add_argument("--neu-zeit", type=float, default=None,
+                        help="Rust-Engine der neuen Seite: Zeitbudget je Zug in Sekunden statt fester Tiefe")
+    parser.add_argument("--alt-uci", action="store_true", help="Vorversion mit der Rust-Engine")
+    parser.add_argument("--alt-tiefe", type=int, default=None)
     parser.add_argument("--elo0", type=float, default=0.0)
     parser.add_argument("--elo1", type=float, default=40.0)
     parser.add_argument("--alpha", type=float, default=0.05)
@@ -195,18 +227,27 @@ def main() -> None:
 
     from . import registry
 
-    neu_pfad, neu_tiefe, neu_optionen, neu_name = _seite(args.neu, args.wie, args.neu_tiefe)
+    neu_pfad, neu_tiefe, neu_optionen, neu_name, neu_rust = _seite(
+        args.neu, args.wie, args.neu_tiefe, args.neu_uci, args.neu_zeit)
     if args.neu_ruhe_schach:
         neu_optionen = replace(neu_optionen, ruhe_schach=True)
-    alt_pfad, alt_tiefe, alt_optionen, alt_name = _seite(args.alt, None, None)
+    alt_pfad, alt_tiefe, alt_optionen, alt_name, alt_rust = _seite(args.alt, None, args.alt_tiefe, args.alt_uci)
+    for seite, rust, optionen in (("neu", neu_rust, neu_optionen), ("alt", alt_rust, alt_optionen)):
+        # Die Engine kennt nur die Suche ab v12; andere Einstellungen würden stillschweigend ignoriert.
+        if rust is not None and not (optionen.repetition_draw and optionen.ruhe_schach and optionen.schnell):
+            raise SystemExit(f"Seite '{seite}': Die Rust-Engine rechnet immer mit schneller Suche, "
+                             "Wiederholung = Remis und Schach in der Ruhesuche (wie ab v12).")
     if args.registrieren:
         if registry.find(args.registrieren) is not None:
             raise SystemExit(f"Version {args.registrieren} gibt es bereits.")
         if not args.datei:
             raise SystemExit("--registrieren braucht --datei")
 
-    print(f"SPRT: {neu_name} (Tiefe {neu_tiefe}{', Schach in der Ruhesuche' if neu_optionen.ruhe_schach else ''}) "
-          f"gegen {alt_name} (Tiefe {alt_tiefe}); H0 {args.elo0:+g} Elo, H1 {args.elo1:+g} Elo, "
+    neu_text = (f"Rust, {neu_rust.kennung()}" if neu_rust is not None
+                else f"Tiefe {neu_tiefe}{', Schach in der Ruhesuche' if neu_optionen.ruhe_schach else ''}")
+    alt_text = f"Rust, {alt_rust.kennung()}" if alt_rust is not None else f"Tiefe {alt_tiefe}"
+    print(f"SPRT: {neu_name} ({neu_text}) "
+          f"gegen {alt_name} ({alt_text}); H0 {args.elo0:+g} Elo, H1 {args.elo1:+g} Elo, "
           f"höchstens {args.max_partien} Partien, Eröffnungen ab {naechste_eroeffnung()}", flush=True)
 
     def melde(partien, zaehler, wert, unten, oben):
@@ -214,7 +255,7 @@ def main() -> None:
               f"LLR {wert:+.2f} [{unten:.2f}, {oben:.2f}]", flush=True)
 
     ergebnis = teste(
-        (neu_pfad, neu_tiefe, neu_optionen), (alt_pfad, alt_tiefe, alt_optionen), args.workers,
+        (neu_pfad, neu_tiefe, neu_optionen, neu_rust), (alt_pfad, alt_tiefe, alt_optionen, alt_rust), args.workers,
         args.elo0, args.elo1, args.alpha, args.beta, args.max_partien, melde=melde,
     )
     eintrag = {
@@ -222,6 +263,11 @@ def main() -> None:
         "neu_tiefe": neu_tiefe, "alt_tiefe": alt_tiefe, "neu_ruhe_schach": neu_optionen.ruhe_schach,
         "zweck": args.zweck, **ergebnis,
     }
+    # Nur eintragen, wenn die Rust-Engine beteiligt ist: Ältere Zeilen bleiben vergleichbar.
+    if neu_rust is not None:
+        eintrag["neu_uci"] = neu_rust.kennung()
+    if alt_rust is not None:
+        eintrag["alt_uci"] = alt_rust.kennung()
     PROTOKOLL.parent.mkdir(parents=True, exist_ok=True)
     with PROTOKOLL.open("a", encoding="utf-8") as datei:
         datei.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
@@ -240,6 +286,10 @@ def main() -> None:
             args.registrieren, args.datei, args.episodes, parent=alt_name, notes=args.notes,
             depth=neu_tiefe, activate=False,
             options=replace(neu_optionen, volle_variante=False),
+            uci=None if neu_rust is None else {
+                "programm": str(Path(neu_rust.programm).relative_to(registry.MODELS_DIR.parent)),
+                **({"zeit": neu_rust.zeit} if neu_rust.zeit is not None else {}),
+            },
         )
         daten = registry.load_registry()
         for version in daten["versions"]:
