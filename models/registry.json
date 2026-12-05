@@ -326,6 +326,42 @@
           "elo_fehler": 23.4,
           "eroeffnung_start": 10443,
           "eroeffnung_ende": 10547
+        },
+        "messlatte": {
+          "elo": 1489.0,
+          "elo_fehler": 15.5,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              140,
+              9,
+              51
+            ],
+            "1600": [
+              48,
+              0,
+              152
+            ],
+            "1800": [
+              25,
+              3,
+              172
+            ],
+            "2000": [
+              12,
+              4,
+              184
+            ]
+          }
+        },
+        "ohne_netz_vs_v13": {
+          "partien": 240,
+          "punkte": 0.521,
+          "elo_differenz": 14,
+          "elo_fehler": 20,
+          "entscheidung": "nicht entschieden"
         }
       }
     }
