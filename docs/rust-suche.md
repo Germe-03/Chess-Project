@@ -114,6 +114,36 @@ Netz von v13 unverändert, Rust-Engine, 8 Halbzüge. SPRT gegen v13 auf frischen
 
 Die Annahme ist damit bestätigt: Bei gleichem Netz und gleicher Suche bringen vier Halbzüge mehr rund 360 Elo auf der Messlatte. Die Grenzen der Messlatte gelten weiter (keine FIDE-Elo, Stockfishs `UCI_Elo` ist für längere Bedenkzeit geeicht). Die Stufen sind unter sich nicht stimmig: Gegen 1800 holt v14 fast so viel wie gegen 1600.
 
+### Netz bei 8 Halbzügen
+
+Gemessen am 2026-12-05 nach dem Eintrag von v14. Frage: Trägt das Netz bei 8 Halbzügen noch etwas bei? Dazu spielt dasselbe Netz (v9) mit anders skalierter Ausgabe gegen v14 (Skala 0.7), beide Seiten mit der Rust-Engine und fester Tiefe 8, je höchstens 240 Partien auf frischen Eröffnungen (11095 bis 11367). Skala 0 heisst: V ist konstant 0, es bewertet nur das Potential Φ.
+
+| Skala der Netzausgabe | Partien | S / R / N | Punkte | Elo-Differenz zu v14 | SPRT (0 gegen +40) |
+|---|---|---|---|---|---|
+| 0 (ohne Netz) | 240 | 111 / 44 / 85 | 55.4 % | +38 ± 20 | nicht entschieden, LLR +1.75 |
+| 0.5 | 240 | 101 / 68 / 71 | 56.3 % | +44 ± 20 | nicht entschieden, LLR +2.42 |
+| 0.7 (v14) | - | - | 50 % | 0 | Bezug |
+| 1.5 | 32 | 5 / 5 / 22 | 23.4 % | -206 ± 50 | abgelehnt, LLR -6.32 |
+| 1.5, Absicherung (-40 gegen 0) | 32 | 2 / 4 / 26 | 12.5 % | -338 ± 70 | klar schwächer, LLR -10.16 |
+
+Die Fehlerangabe ist ein Standardfehler aus den Partiepaaren, kein 95-%-Bereich. Zum Vergleich dieselbe Skala bei 4 Halbzügen (Python, gegen v13): Skala 0 +15 ± 20, Skala 0.5 +23 ± 19, je 240 Partien; Skala 1.5 gegen v12 -130 ± 45 aus 56 Partien.
+
+Lesart:
+
+- **Das Netz trägt bei 8 Halbzügen nichts bei.** Ohne Netz spielt die Engine nicht schwächer als v14, der Tendenz nach stärker (+38, knapp zwei Standardfehler). Der SPRT hat das nicht entschieden; gesichert ist nur "nicht schwächer", nicht "stärker".
+- Skala 0 und Skala 0.5 unterscheiden sich untereinander nicht (+38 gegen +44). Beide Läufe haben denselben Gegner und sind als zwei Tests nicht korrigiert.
+- Die Tendenz geht in dieselbe Richtung wie bei 4 Halbzügen und ist bei 8 eher grösser: Je tiefer die Suche, desto weniger hilft die Netzausgabe. Unskaliert verstärkt (1.5) schadet sie deutlich.
+- Es sind Selbstvergleiche. Auf der Messlatte ist keine dieser Varianten gemessen, und keine ist als Version eingetragen.
+
+**Empfehlung: Suche zuerst, Training danach.**
+
+- Die 1848 von v14 kommen aus Suche und Φ. Ein Training über die Rust-Suche hätte kein Netz, auf dem es aufbaut; es müsste den Beitrag des Netzes erst herstellen. Die fünf mit TD-Leaf weitertrainierten Netze haben das schon bei 4 Halbzügen nicht geschafft (siehe Anlass). Aufwand hoch, Ertrag offen.
+- Die Suche hat gemessene, sichere Reserven: Tiefe 8 gegen 7 bringt +137 ± 42, und die heutige Zeitregel verliert bei gleichem Zeitaufwand 206 Elo gegen die feste Tiefe. Die Zeiteinteilung braucht zudem der Lichess-Bot ohnehin.
+- Günstiger Zwischenschritt vor beidem: die Variante ohne Netz auf der Messlatte messen (800 Partien). Bestätigt sie v14, kann die Netzauswertung in der Suche entfallen; wie viel Rechenzeit das spart, ist nicht gemessen.
+- Für das spätere Training folgt aus der Messung: Es muss über die Suche mit 8 Halbzügen laufen. Was ein Netz bei geringer Tiefe gelernt hat, ersetzt die tiefere Suche.
+
+Vorbehalt: Die Empfehlung setzt Spielstärke als Ziel. Soll das Projekt in erster Linie zeigen, was das eigene Lernverfahren leistet, ist ein Programm ohne Netz kein Fortschritt, und das Training rückt trotz des offenen Ertrags nach vorn. Das entscheidet der Projektinhaber.
+
 ### Offen
 
 - **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.
