@@ -39,6 +39,9 @@ class UciVersion:
     cap: float | None = 0.9
     gamma: float = 0.99
     hash_mb: int = 32
+    # Bewertungs-Cache genau wie die Python-Suche (je Suche neu, ohne das
+    # En-passant-Merkmal im Schlüssel). Nur für den Vergleich Zug für Zug.
+    python_treu: bool = False
 
     def kennung(self) -> str:
         return f"{self.zeit:g} s/Zug" if self.zeit is not None else f"Tiefe {self.tiefe}"
@@ -73,6 +76,7 @@ def uci_policy(version: UciVersion):
             "Hash": version.hash_mb,
             "Deckel": "0" if version.cap is None else repr(version.cap),
             "Gamma": repr(version.gamma),
+            "Pythontreu": version.python_treu,
         })
         limit = (
             chess.engine.Limit(time=version.zeit) if version.zeit is not None
@@ -80,7 +84,9 @@ def uci_policy(version: UciVersion):
         )
 
         def policy(board: chess.Board) -> chess.Move | None:
-            if board.is_game_over():
+            # Wie die Python-Suche: Nur ohne legalen Zug gibt es keinen. Fünffache
+            # Wiederholung und die 75-Züge-Regel beenden die Messpartien nicht.
+            if not any(board.legal_moves):
                 return None
             return engine.play(board, limit).move
 

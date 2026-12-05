@@ -33,7 +33,8 @@ class _Rust:
         self.prozess = subprocess.Popen(
             [str(ENGINE_PFAD), str(gewichte)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1
         )
-        for name, wert in optionen:
+        # Bewertungs-Cache wie in Python, sonst wären die Werte nur fast gleich (siehe search.rs, Bewerter).
+        for name, wert in (("Pythontreu", "true"), *optionen):
             self.sende(f"setoption name {name} value {wert}")
 
     def sende(self, zeile: str) -> None:
@@ -194,7 +195,9 @@ def test_sprt_rust_gegen_python_spielt_dieselben_partien():
     from Code.rl import sprt
 
     optionen = registry.search_options("v13")
-    rust = registry.uci_beschreibung(registry.find("v13"), tiefe=2)
+    from dataclasses import replace
+
+    rust = replace(registry.uci_beschreibung(registry.find("v13"), tiefe=2), python_treu=True)
     ergebnis = sprt.teste((str(MODELL), 2, optionen, rust), (str(MODELL), 2, optionen), workers=1,
                           max_partien=6, erste_eroeffnung=20_000, max_plies=120)
     assert ergebnis["partien"] == 6

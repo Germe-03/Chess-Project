@@ -181,24 +181,68 @@ struct Bewertung {
     key: u64,
     total: f32,
     art: u8,
+    runde: u16,
 }
 
 /// Netz, Φ und der Bewertungs-Cache. Der Cache bleibt über Züge hinweg gültig,
 /// solange das Netz dasselbe ist.
+///
+/// Python (suche2.py) legt den Cache je Suche neu an und unterscheidet im
+/// Schlüssel nicht, ob das En-passant-Merkmal des Netzes gesetzt ist (Doppel-
+/// schritt ohne legales Schlagen): Zwei solche Stellungen teilen sich dort den
+/// Wert derjenigen, die zuerst bewertet wurde. Hier gehört das Merkmal zum
+/// Schlüssel. Mit 'treu' rechnet die Engine stattdessen genau wie Python; das
+/// dient dem Vergleich Zug für Zug.
 pub struct Bewerter {
     pub net: Net,
     pub phi: Phi,
+    pub treu: bool,
     cache: Vec<Bewertung>,
+    runde: u16,
 }
 
 impl Bewerter {
     pub fn new(net: Net, cache_mb: usize) -> Bewerter {
         let entries = (cache_mb.max(1) * 1024 * 1024 / std::mem::size_of::<Bewertung>()).next_power_of_two() / 2;
-        Bewerter { net, phi: Phi::new(), cache: vec![Bewertung::default(); entries.max(1024)] }
+        Bewerter { net, phi: Phi::new(), treu: false, cache: vec![Bewertung::default(); entries.max(1024)], runde: 1 }
     }
 
     pub fn leeren(&mut self) {
         self.cache.fill(Bewertung::default());
+        self.runde = 1;
+    }
+
+    /// Vor jeder Suche: im Python-treuen Modus gelten ältere Einträge nicht mehr.
+    pub fn neue_suche(&mut self) {
+        if self.treu {
+            if self.runde == u16::MAX {
+                self.leeren();
+            } else {
+                self.runde += 1;
+            }
+        }
+    }
+
+    #[inline]
+    fn schluessel(&self, th: u64, pos: &Chess) -> u64 {
+        let key = mit_zaehler(th, pos);
+        if !self.treu && pos.maybe_ep_square().is_some() {
+            key ^ 0xD1B5_4A32_D192_ED03
+        } else {
+            key
+        }
+    }
+
+    #[inline]
+    fn lies(&self, key: u64) -> Option<Bewertung> {
+        let hit = self.cache[(key as usize) & (self.cache.len() - 1)];
+        (hit.art != 0 && hit.key == key && hit.runde == self.runde).then_some(hit)
+    }
+
+    #[inline]
+    fn schreibe(&mut self, key: u64, total: f32, art: u8) {
+        let slot = (key as usize) & (self.cache.len() - 1);
+        self.cache[slot] = Bewertung { key, total, art, runde: self.runde };
     }
 
     /// Rohe Gesamtbewertung V (+ Φ bei Modellen mit Shaping), float32 wie in Python.
@@ -258,6 +302,7 @@ pub struct Sucher<'a> {
 
 impl<'a> Sucher<'a> {
     pub fn new(bw: &'a mut Bewerter, opt: &'a Optionen, verlauf: Vec<(u64, bool)>) -> Sucher<'a> {
+        bw.neue_suche();
         Sucher {
             bw,
             opt,
@@ -307,10 +352,8 @@ impl<'a> Sucher<'a> {
 
     /// Partieende und rohe Gesamtbewertung einer Stellung, über den Cache.
     fn bewerte(&mut self, pos: &Chess, th: u64) -> (u8, f32) {
-        let key = mit_zaehler(th, pos);
-        let slot = (key as usize) & (self.bw.cache.len() - 1);
-        let hit = self.bw.cache[slot];
-        if hit.art != 0 && hit.key == key {
+        let key = self.bw.schluessel(th, pos);
+        if let Some(hit) = self.bw.lies(key) {
             return (hit.art, hit.total);
         }
         let art = partieende(pos);
@@ -320,7 +363,7 @@ impl<'a> Sucher<'a> {
         } else {
             0.0
         };
-        self.bw.cache[slot] = Bewertung { key, total, art };
+        self.bw.schreibe(key, total, art);
         (art, total)
     }
 
@@ -331,15 +374,15 @@ impl<'a> Sucher<'a> {
             return self.bw.net.value(pos);
         }
         let th = self.verlauf[self.verlauf.len() - 1].0;
-        let key = mit_zaehler(th, pos);
-        let slot = (key as usize) & (self.bw.cache.len() - 1);
-        let hit = self.bw.cache[slot];
-        if hit.art == OFFEN && hit.key == key {
-            return hit.total;
+        let key = self.bw.schluessel(th, pos);
+        if let Some(hit) = self.bw.lies(key) {
+            if hit.art == OFFEN {
+                return hit.total;
+            }
         }
         self.blaetter += 1;
         let total = self.bw.gesamt(pos);
-        self.bw.cache[slot] = Bewertung { key, total, art: OFFEN };
+        self.bw.schreibe(key, total, OFFEN);
         total
     }
 

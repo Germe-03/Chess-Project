@@ -68,6 +68,7 @@ fn main() {
     let mut optionen = Optionen { gamma: 0.99, cap: Some(0.9), tt: true, reduktionen: true };
     let mut cache_mb = 32usize;
     let mut tiefe_vorgabe = 4i32;
+    let mut treu = false;
     let mut bewerter: Option<Bewerter> = None;
 
     if let Some(pfad) = std::env::args().nth(1) {
@@ -95,6 +96,7 @@ fn main() {
                 println!("option name Gamma type string default 0.99");
                 println!("option name Suchtabelle type check default true");
                 println!("option name Reduktionen type check default true");
+                println!("option name Pythontreu type check default false");
                 println!("uciok");
             }
             "isready" => println!("readyok"),
@@ -118,6 +120,7 @@ fn main() {
                     "gamma" => optionen.gamma = wert.parse().unwrap_or(optionen.gamma),
                     "suchtabelle" => optionen.tt = wert == "true",
                     "reduktionen" => optionen.reduktionen = wert == "true",
+                    "pythontreu" => treu = wert == "true",
                     _ => {}
                 }
             }
@@ -148,6 +151,7 @@ fn main() {
                     }
                 }
                 let tiefe = tiefe.unwrap_or(if zeit.is_some() { MAX_TIEFE } else { tiefe_vorgabe }).clamp(1, MAX_TIEFE);
+                bw.treu = treu;
                 let start = std::time::Instant::now();
                 let mut sucher = Sucher::new(bw, &optionen, partie.verlauf.clone());
                 let ergebnis = sucher.suche(&partie.pos, tiefe, zeit, |d, wert, zug, s| {
