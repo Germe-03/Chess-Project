@@ -115,3 +115,16 @@ def test_ohne_schalter_bleibt_alles_gleich(netz):
     assert SearchOptions(cap=0.9, repetition_draw=True, schnell=True) == SearchOptions(
         cap=0.9, repetition_draw=True, schnell=True, volle_variante=False, ruhe_schach=False
     )
+
+
+def test_modelldatei_als_vorversion():
+    """Eine Modelldatei tritt mit Tiefe und Suche der Vorlage an, als neue wie als alte Seite."""
+    datei = str(MODELS / "full_v9.npz")
+    pfad, tiefe, optionen, name, rust = sprt._seite(datei, "v14", None)
+    assert (pfad, name) == (datei, datei)
+    assert rust is not None and rust.modell == datei
+    eingetragen = sprt._seite("v14", None, None)
+    assert (tiefe, optionen, rust.tiefe, rust.cap) == (eingetragen[1], eingetragen[2], eingetragen[4].tiefe,
+                                                      eingetragen[4].cap)
+    with pytest.raises(SystemExit):
+        sprt._seite(datei, None, None)

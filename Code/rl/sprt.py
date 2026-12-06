@@ -33,6 +33,7 @@ Aufruf:
     python -m Code.rl.sprt ... --registrieren v12 --datei full_v12.npz --notes "..."
     python -m Code.rl.sprt --neu v13 --neu-uci --alt v13                      (Rust-Engine gegen Python-Suche)
     python -m Code.rl.sprt --neu v13 --neu-uci --neu-tiefe 6 --alt v13 --alt-uci ...
+    python -m Code.rl.sprt --neu runs/g1/netze/a_e4.npz --wie v14 --alt runs/skala/v9_x000.npz --alt-wie v14
 """
 from __future__ import annotations
 
@@ -201,8 +202,10 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Neue Version per SPRT gegen die Vorversion prüfen")
     parser.add_argument("--neu", required=True, help="Neue Version oder Modelldatei")
-    parser.add_argument("--alt", required=True, help="Vorversion (Name aus der Registry)")
+    parser.add_argument("--alt", required=True, help="Vorversion (Name aus der Registry) oder Modelldatei mit --alt-wie")
     parser.add_argument("--wie", default=None, help="Tiefe und Suche der neuen Seite wie diese Version")
+    parser.add_argument("--alt-wie", default=None,
+                        help="Vorversion ist eine Modelldatei: Tiefe und Suche wie diese Version")
     parser.add_argument("--neu-tiefe", type=int, default=None)
     parser.add_argument("--neu-ruhe-schach", action="store_true",
                         help="Neue Seite mit Schach-Verlängerung in der Ruhesuche")
@@ -231,7 +234,9 @@ def main() -> None:
         args.neu, args.wie, args.neu_tiefe, args.neu_uci, args.neu_zeit)
     if args.neu_ruhe_schach:
         neu_optionen = replace(neu_optionen, ruhe_schach=True)
-    alt_pfad, alt_tiefe, alt_optionen, alt_name, alt_rust = _seite(args.alt, None, args.alt_tiefe, args.alt_uci)
+    alt_pfad, alt_tiefe, alt_optionen, alt_name, alt_rust = _seite(args.alt, args.alt_wie, args.alt_tiefe, args.alt_uci)
+    if args.registrieren and registry.find(args.alt) is None:
+        raise SystemExit("--registrieren braucht eine eingetragene Vorversion als --alt.")
     for seite, rust, optionen in (("neu", neu_rust, neu_optionen), ("alt", alt_rust, alt_optionen)):
         # Die Engine kennt nur die Suche ab v12; andere Einstellungen würden stillschweigend ignoriert.
         if rust is not None and not (optionen.repetition_draw and optionen.ruhe_schach and optionen.schnell):

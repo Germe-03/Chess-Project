@@ -182,6 +182,76 @@ Geprüft:
 
 Lernbar ist eine Zeile, wenn ihr Wert nicht exakt ist und kein Zufallszug davor den λ-Return abschneidet (rund 90 % bei Tiefe 6, 84 % bei Tiefe 8). Eine Partie hat im Mittel rund 125 Halbzüge. Bei Tiefe 8 reicht eine Nacht für etwa 400 000 Stellungen, nicht für eine Million. Generation 1 wird deshalb bei Tiefe 6 erzeugt; gemessen wird bei Tiefe 8.
 
+**Generation 1, Daten** (`runs/g1/daten`, 2026-12-06). Netz von Generation 0 (V = 0), Tiefe 6, epsilon 0.02, Seed 1: 9134 Partien, 1 172 992 Zeilen, davon 1 050 087 lernbar; Abweichungen 0, Lücken 0. 8431 Partien enden entschieden, 694 remis, 9 am Zuglimit. 8.8 % der Zeilen haben einen exakten Wert, 1.8 % sind Zufallszüge.
+
+Die Lernziele für V hängen stark von λ ab (alle lernbaren Zeilen, gamma 0.99, Deckel 0.9):
+
+| λ | mittlerer Betrag des Ziels | Anteil unter 0.02 | Anteil am Anschlag ±1 | Korrelation mit Φ des Blatts |
+|---|---|---|---|---|
+| 0.5 | 0.025 | 84 % | 0.8 % | +0.27 |
+| 0.8 | 0.051 | 69 % | 1.5 % | +0.41 |
+| 0.95 | 0.128 | 39 % | 4.2 % | +0.59 |
+| 1.0 | 0.297 | 26 % | 14.7 % | +0.65 |
+
+Je grösser λ, desto mehr sagt das Ziel nur "Φ stimmt, ist aber zu klein": Wer nach Φ vorn liegt, gewinnt meist, und der Ausgang ±1 ist grösser als Φ (Betrag im Mittel 0.16). Ein Netz, das nur das lernt, verstärkt Φ und ändert an der Zugwahl wenig. Zum Vergleich die Grösse der vorhandenen Netze auf denselben Blättern: v9 mit Skala 0.7 (v14) hat einen mittleren Betrag von 0.065, mit Skala 1.5 (im SPRT klar schwächer) 0.137.
+
+**Generation 1, Training.** `lernen.py`, Start V = 0, Batch 256, 997 484 Lern- und 52 603 Prüfstellungen (die letzten 5 % der Partien). Eine Epoche dauert rund 6 s. Angegeben ist der quadratische Fehler auf den Prüfstellungen im Verhältnis zu "ohne Netz" (V = 0) nach 8 Epochen; darunter in Klammern die beste Epoche, wenn es nicht die letzte ist. Der mittlere absolute Fehler taugt hier nicht als Mass: Die meisten Ziele liegen bei 0, und V = 0 ist dafür der Median.
+
+| λ | Lernrate | Fehlerquadrat / ohne Netz | mittlerer Betrag V | Korrelation V mit Ziel |
+|---|---|---|---|---|
+| 0.5 | 1e-5 | 0.765 | 0.025 | 0.49 |
+| 0.5 | 3e-5 | 0.705 | 0.025 | 0.54 |
+| 0.5 | 1e-4 | 0.672 (Epoche 6: 0.671) | 0.029 | 0.58 |
+| 0.8 | 1e-5 | 0.603 | 0.051 | 0.63 |
+| 0.8 | 3e-5 | 0.544 | 0.050 | 0.68 |
+| 0.8 | 1e-4 | 0.511 (Epoche 6: 0.511) | 0.054 | 0.70 |
+| 0.95 | 1e-5 | 0.465 | 0.116 | 0.73 |
+| 0.95 | 3e-5 | 0.429 | 0.115 | 0.76 |
+| 0.95 | 1e-4 | 0.424 (Epoche 4: 0.419) | 0.123 | 0.76 |
+
+Das Lernen selbst funktioniert: Das Netz sagt die Ziele auf ungesehenen Partien deutlich besser voraus als V = 0, und die Ausgabe bleibt in der Grösse der Ziele (kein Aufblähen wie bei den Läufen über die Python-Suche). Die Fehler verschiedener λ sind untereinander nicht vergleichbar, weil jedes λ andere Ziele hat. Mit Lernrate 1e-4 ist nach 4 bis 6 Epochen Schluss, mit den kleineren sinkt der Fehler nach 8 Epochen noch.
+
+**Generation 1, Spielstärke.** Gemessen wird direkt gegen die Variante ohne Netz (`runs/skala/v9_x000.npz`), beide Seiten Rust mit Tiefe 8, frische Eröffnungen ab 11367. `sprt.py` nimmt dafür mit `--alt-wie` auch auf der alten Seite eine Modelldatei. Der direkte Vergleich hat bei 240 Partien einen Standardfehler von rund 20 Elo; der Umweg über v14 (Differenz zweier Messungen) hätte rund 28. Je λ das Netz mit dem kleinsten Prüffehler:
+
+| Generation | Stellungen | Trainingstiefe | λ | Lernrate | Epoche | Partien | S / R / N | Elo-Differenz zu "ohne Netz" | SPRT (0 gegen +40) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 050 087 | 6 | 0.5 | 1e-4 | 6 | 56 | 24 / 22 / 10 | +89 ± 32 | angenommen, LLR +3.01 |
+| 1 | 1 050 087 | 6 | 0.8 | 1e-4 | 6 | 240 | 91 / 59 / 90 | +1 ± 21 | nicht entschieden, LLR -1.65 |
+| 1 | 1 050 087 | 6 | 0.95 | 1e-4 | 4 | 80 | 49 / 11 / 20 | +132 ± 38 | angenommen, LLR +3.86 |
+
+Vorsicht bei der Lesart: Ein SPRT, der früh an der Schranke endet, überschätzt die Differenz, und es sind drei Tests ohne Korrektur. Dass λ 0.5 und 0.95 klar gewinnen, λ 0.8 dazwischen aber nichts bringt, ist als Verlauf nicht plausibel. Die beiden angenommenen Netze wurden deshalb mit fester Partienzahl nachgemessen (alpha = beta = 1e-9, damit der Test nicht vorzeitig endet; Eröffnungen 11555 bis 11795):
+
+| λ | Lernrate | Epoche | Partien | S / R / N | Punkte | Elo-Differenz zu "ohne Netz" |
+|---|---|---|---|---|---|---|
+| 0.5 | 1e-4 | 6 | 240 | 102 / 73 / 65 | 57.7 % | +54 ± 18 |
+| 0.95 | 1e-4 | 4 | 240 | 130 / 55 / 55 | 65.6 % | **+112 ± 21** |
+
+Beide bestätigen sich auf neuen Eröffnungen, mit kleinerer Differenz als im früh beendeten Test (+54 statt +89, +112 statt +132). Das Netz mit λ 0.95 liegt gut fünf Standardfehler über der Variante ohne Netz. Warum λ 0.8 nichts bringt, ist nicht geklärt; gemessen ist dort nur ein Netz.
+
+**Gegen v14 trägt der Gewinn nicht.** Dasselbe Netz (λ 0.95) gegen v14, SPRT 0 gegen +40, Eröffnungen 11795 bis 11915: 107 / 48 / 85 aus 240 Partien, 54.6 %, **+32 ± 20**, nicht entschieden (LLR +1.27). Die drei Paarungen passen nicht zusammen:
+
+| Paarung | Elo-Differenz |
+|---|---|
+| ohne Netz gegen v14 | +38 ± 20 |
+| Generation 1 gegen ohne Netz | +112 ± 21 |
+| Generation 1 gegen v14 | +32 ± 20 |
+
+Wären die Differenzen additiv, müsste Generation 1 rund 150 vor v14 liegen; gemessen sind 32, der Abstand zur Erwartung beträgt rund 118 bei einem Standardfehler von rund 35. Gegen v14 ist das trainierte Netz also nicht besser als gar kein Netz. Naheliegende Erklärung, nicht geprüft: Das Netz hat aus Partien gelernt, in denen die Engine ohne Netz gegen sich selbst spielt, und kennt damit genau die Fehler dieses einen Gegners. Der Vorsprung im direkten Vergleich wäre dann zum Teil gegnerspezifisch. Ob er allgemein gilt, entscheidet die Messlatte gegen Stockfish.
+
+**Generation 1 auf der Messlatte.** Netz λ 0.95, Lernrate 1e-4, Epoche 4 (`runs/g1/netze/l0.95_lr1e-4_e4.npz`, nicht eingetragen), gemessen wie die Basislinie: Rust, Tiefe 8, Stockfish 0.2 s/Zug, je 200 Partien, 9 Prozesse, dieselben Eröffnungen. Punkte von 200:
+
+| Stufe | v14 | ohne Netz | Generation 1 | Generation 1: S / R / N |
+|---|---|---|---|---|
+| 1400 | 194.5 | 193.0 | 194.5 | 193 / 3 / 4 |
+| 1600 | 133.0 | 130.0 | 139.0 | 137 / 4 / 59 |
+| 1800 | 119.5 | 101.5 | 124.5 | 121 / 7 / 72 |
+| 2000 | 72.5 | 74.0 | 89.5 | 87 / 5 / 108 |
+| **Messlatte** | **1848 ± 15** | **1821 ± 15** | **1884 ± 15** | |
+
+Ergebnis: Das über die Rust-Suche trainierte Netz ist auf der Messlatte **63 Elo stärker als die Engine ohne Netz** (Standardfehler der Differenz rund 21, also drei Standardfehler) und auf keiner Stufe schwächer. Der Selbstvergleich (+112) hat wie erwartet überschätzt. Gegenüber v14 sind es +36 bei demselben Standardfehler; das ist eine Tendenz, kein gesicherter Vorsprung, und deckt sich mit dem SPRT gegen v14 (+32 ± 20). Es ist das erste Mal in diesem Projekt, dass ein mit TD-Leaf weitertrainiertes Netz auf der Messlatte mehr bringt als gar kein Netz.
+
+Einschränkungen: eine Messung je Variante, je 800 Partien; ausgewählt wurde das Netz als bestes von drei im Selbstvergleich, nicht auf der Messlatte. Die Trainingsdaten stammen aus Tiefe 6, gespielt wird mit Tiefe 8; ob Daten aus Tiefe 8 mehr brächten, ist weiterhin ungeprüft.
+
 ### Offen
 
 - **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.
