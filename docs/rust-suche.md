@@ -144,6 +144,44 @@ Lesart:
 
 Vorbehalt: Die Empfehlung setzt Spielstärke als Ziel. Soll das Projekt in erster Linie zeigen, was das eigene Lernverfahren leistet, ist ein Programm ohne Netz kein Fortschritt, und das Training rückt trotz des offenen Ertrags nach vorn. Das entscheidet der Projektinhaber.
 
+### Training über die Rust-Suche
+
+Auftrag: das Netz mit TD-Leaf im Selbstspiel über die Rust-Suche trainieren und messen, ob es bei 8 Halbzügen stärker ist als die Engine ohne Netz. Start ist `runs/skala/v9_x000.npz` (V konstant 0) als Generation 0.
+
+**Basislinie ohne Netz auf der Messlatte.** `messlatte.py` nimmt nur Registry-Namen. Eingetragen wurde nichts; gemessen wurde über ein Skript mit denselben Bausteinen (`evaluate.duel`, `elo_schaetzen`), Rust, Tiefe 8, Stockfish 0.2 s/Zug, je 200 Partien, 9 Prozesse. Die Zeilen stehen mit dem Vermerk "nicht eingetragen" in `messlatte/stufen.jsonl` und `messlatte/ergebnisse.json`.
+
+| Stufe | Sieg / Remis / Niederlage | Punkte | Leistung |
+|---|---|---|---|
+| 1400 | 191 / 4 / 5 | 193.0 | 1976 |
+| 1600 | 130 / 0 / 70 | 130.0 | 1708 |
+| 1800 | 99 / 5 / 96 | 101.5 | 1805 |
+| 2000 | 71 / 6 / 123 | 74.0 | 1908 |
+
+Ergebnis: **1821 ± 15** (v14: 1848 ± 15). Die Messlatte bestätigt den Vorsprung aus dem Selbstvergleich (+38 ± 20 gegen v14) nicht; der Unterschied von -27 liegt bei gut einem Standardfehler der Differenz (rund 21). Gesichert ist nur: Mit und ohne Netz liegen bei 8 Halbzügen nahe beieinander. Mit wie vielen Prozessen v14 gemessen wurde, steht nicht im Protokoll.
+
+**Blattausgabe der Engine.** Neue UCI-Option `Blattausgabe` (Standard aus). Mit ihr gibt die Engine nach jeder Suche eine Zeile aus:
+
+    info string blatt wert <W> exakt <0|1> luecke <0|1> pv <Züge bis zum Blatt>
+
+Die Züge führen von der Wurzel bis zu der Stellung, deren Bewertung den Suchwert bestimmt hat, einschliesslich Ruhesuche. `exakt` heisst: Der Wert stammt von einem Partieende (Matt, Patt, Remis), nicht von der Bewertung. `luecke` heisst: Die Variante ist unvollständig (exakter TT-Treffer ohne gespeicherte Linie); solche Zeilen werden nicht gelernt. Die Suche verfolgt die Variante passiv mit und rechnet nichts neu.
+
+Geprüft:
+
+- `tests/test_rust_engine.py` und `tests/test_selbstspiel.py` grün (17 Tests); volle Suite 443 grün, 1 rot (das bekannte `test_pruefbericht_passt_zur_registry`), 3 übersprungen. Vor den Änderungen: 437 / 1 / 3.
+- v14 bei Tiefe 8 über 4 Partien, 522 Züge: Engine vor der Änderung, neue Engine ohne Option und neue Engine mit Option liefern in jedem Zug denselben Zug, dieselbe Knotenzahl und denselben Wert. Keine Lücke, 16 exakte Werte.
+- In den Selbstspieldaten wird jedes Blatt in Python nachgerechnet: `|W - (-gamma)^k · Deckel · tanh((V + Φ) / Deckel)|` blieb in allen bisherigen Zeilen unter 4e-8, Lücken 0.
+
+**Selbstspiel und Lernen getrennt.** `Code/rl/selbstspiel.py` spielt mit der Engine gegen sich selbst (Zufallseröffnungen wie im bisherigen Training, epsilon 0.02, höchstens 400 Halbzüge) und schreibt je Zug eine Zeile nach `<lauf>/daten/block_NNNNN.npz`: Blattstellung, Suchwert, Länge der Variante, Φ des Blatts, Zufallszug ja/nein, je Partie den Ausgang. `Code/rl/lernen.py` rechnet daraus die Lernziele wie `tdleaf.py` (λ-Return, Deckel zurückgestaucht, minus Φ; die Rechnung ist als `tdleaf.lambda_returns` herausgelöst und wird von beiden benutzt) und lernt mit `ValueNet.update`. Die letzten 5 % der Partien sind Prüfdaten; darauf werden Fehler und mittlerer Betrag von V je Epoche protokolliert.
+
+**Durchsatz** (M3 Pro, 9 Prozesse, Netz von Generation 0):
+
+| Tiefe | Partien | Partien/h | Zeilen/h | lernbare Stellungen/h | 1 Million lernbare Stellungen |
+|---|---|---|---|---|---|
+| 6 | 180 | 2930 | 374 000 | 340 000 | rund 3 h |
+| 8 | 90 | 445 | 56 000 | 46 000 | rund 21 h |
+
+Lernbar ist eine Zeile, wenn ihr Wert nicht exakt ist und kein Zufallszug davor den λ-Return abschneidet (rund 90 % bei Tiefe 6, 84 % bei Tiefe 8). Eine Partie hat im Mittel rund 125 Halbzüge. Bei Tiefe 8 reicht eine Nacht für etwa 400 000 Stellungen, nicht für eine Million. Generation 1 wird deshalb bei Tiefe 6 erzeugt; gemessen wird bei Tiefe 8.
+
 ### Offen
 
 - **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.

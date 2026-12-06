@@ -22,6 +22,19 @@ const OFFEN: u8 = 1;
 const MATT: u8 = 2;
 const REMIS: u8 = 3;
 
+/// Marken am Ende einer Hauptvariante (nur mit 'linien'): Die Variante endet in
+/// einem exakten Wert (Matt, Remis, Wiederholung) bzw. an einem Tabellentreffer,
+/// zu dem keine Variante vorliegt. Zugcodes bleiben unter 0x5000.
+pub const LINIE_EXAKT: u16 = 0xFFFF;
+pub const LINIE_LUECKE: u16 = 0xFFFE;
+
+fn kette(code: u16, rest: Vec<u16>) -> Vec<u16> {
+    let mut linie = Vec::with_capacity(rest.len() + 1);
+    linie.push(code);
+    linie.extend(rest);
+    linie
+}
+
 // ---------------------------------------------------------------------------
 // Züge wie in python-chess: (von, nach, Umwandlung), Rochade als Königszug.
 // ---------------------------------------------------------------------------
@@ -280,6 +293,8 @@ pub struct Ergebnis {
     pub tiefe: i32,
     pub blaetter: u64,
     pub knoten: u64,
+    /// Hauptvariante bis zum Blatt samt Ruhesuche; leer ohne 'linien'.
+    pub linie: Vec<u16>,
 }
 
 pub struct Sucher<'a> {
@@ -298,6 +313,12 @@ pub struct Sucher<'a> {
     abbruch: bool,
     blaetter: u64,
     knoten: u64,
+    /// Hauptvariante mitführen (für TD-Leaf). Rein zusätzlich: Die Suche
+    /// rechnet mit und ohne dieselben Werte und besucht dieselben Knoten.
+    pub linien: bool,
+    /// Varianten zu den exakten Einträgen der Suchtabelle, damit die
+    /// Hauptvariante nicht an einem Tabellentreffer endet.
+    tt_linien: HashMap<u64, Vec<u16>, BuildHasherDefault<Identitaet>>,
 }
 
 impl<'a> Sucher<'a> {
@@ -318,6 +339,27 @@ impl<'a> Sucher<'a> {
             abbruch: false,
             blaetter: 0,
             knoten: 0,
+            linien: false,
+            tt_linien: HashMap::default(),
+        }
+    }
+
+    /// Variante aus einem Zug mit exaktem Wert; leer ohne 'linien'.
+    #[inline]
+    fn exakt_linie(&self, code: u16) -> Vec<u16> {
+        if self.linien {
+            vec![code, LINIE_EXAKT]
+        } else {
+            Vec::new()
+        }
+    }
+
+    #[inline]
+    fn zug_linie(&self, code: u16) -> Vec<u16> {
+        if self.linien {
+            vec![code]
+        } else {
+            Vec::new()
         }
     }
 
@@ -431,10 +473,17 @@ impl<'a> Sucher<'a> {
     }
 
     /// Ruhesuche mit Schach-Verlängerung (search._quiesce_mit_schach). Rückgabe:
-    /// Wert und ob eine Zugfolge angehängt wurde.
-    fn ruhesuche(&mut self, pos: &Chess, stand_pat: f64, mut alpha: f64, beta: f64, plies: i32) -> (f64, bool) {
+    /// Wert, ob eine Zugfolge angehängt wurde, und (mit 'linien') diese Zugfolge.
+    fn ruhesuche(
+        &mut self,
+        pos: &Chess,
+        stand_pat: f64,
+        mut alpha: f64,
+        beta: f64,
+        plies: i32,
+    ) -> (f64, bool, Vec<u16>) {
         if plies == 0 {
-            return (stand_pat, false);
+            return (stand_pat, false, Vec::new());
         }
         let mut best;
         let moves: Vec<Move>;
@@ -444,34 +493,44 @@ impl<'a> Sucher<'a> {
         } else {
             best = stand_pat;
             if best >= beta {
-                return (best, false);
+                return (best, false, Vec::new());
             }
             alpha = alpha.max(best);
             moves = taktische_zuege(pos).into_iter().filter(|&m| !Self::verliert_material(pos, m)).collect();
         }
         if moves.is_empty() {
-            return (best, false);
+            return (best, false, Vec::new());
         }
         let mut line = false;
+        let mut pv: Vec<u16> = Vec::new();
         let (kinder, order) = self.kinder(pos, &moves);
         let gamma = self.opt.gamma;
         for i in order {
             let k = &kinder[i];
+            let mut rest: Vec<u16> = Vec::new();
             let value = match k.total {
-                None => k.score,
+                None => {
+                    if self.linien {
+                        rest.push(LINIE_EXAKT);
+                    }
+                    k.score
+                }
                 Some(total) => {
                     if k.score <= alpha && !k.pos.is_check() {
                         // Der Gegner darf stehen bleiben, mehr als die Ein-Zug-Bewertung ist der Zug nicht wert.
                         if k.score > best {
                             best = k.score;
                             line = true;
+                            pv = self.zug_linie(k.code);
                         }
                         continue;
                     }
                     self.verlauf.push((k.th, k.irr));
-                    let (reply, folge) = self.ruhesuche(&k.pos, total, -beta / gamma, -alpha / gamma, plies - 1);
+                    let (reply, folge, weiter) =
+                        self.ruhesuche(&k.pos, total, -beta / gamma, -alpha / gamma, plies - 1);
                     self.verlauf.pop();
                     if folge {
+                        rest = weiter;
                         -gamma * reply
                     } else {
                         k.score
@@ -481,29 +540,34 @@ impl<'a> Sucher<'a> {
             if value > best {
                 best = value;
                 line = true;
+                if self.linien {
+                    pv = kette(k.code, rest);
+                }
             }
             if best >= beta {
                 break;
             }
             alpha = alpha.max(best);
         }
-        (best, line)
+        (best, line, pv)
     }
 
-    /// search._frontier_value: Ein-Zug-Bewertung plus Ruhesuche.
-    fn front_wert(&mut self, k: &Kind, alpha: f64, beta: f64) -> f64 {
+    /// search._frontier_value: Ein-Zug-Bewertung plus Ruhesuche. Dazu (mit
+    /// 'linien') die Variante ab diesem Zug.
+    fn front_wert(&mut self, k: &Kind, alpha: f64, beta: f64) -> (f64, Vec<u16>) {
         let total = match k.total {
             Some(total) if k.score > alpha => total,
-            _ => return k.score,
+            Some(_) => return (k.score, self.zug_linie(k.code)),
+            None => return (k.score, self.exakt_linie(k.code)),
         };
         let gamma = self.opt.gamma;
         self.verlauf.push((k.th, k.irr));
-        let (reply, folge) = self.ruhesuche(&k.pos, total, -beta / gamma, -alpha / gamma, QUIESCENCE_PLIES);
+        let (reply, folge, rest) = self.ruhesuche(&k.pos, total, -beta / gamma, -alpha / gamma, QUIESCENCE_PLIES);
         self.verlauf.pop();
         if folge {
-            -gamma * reply
+            (-gamma * reply, if self.linien { kette(k.code, rest) } else { Vec::new() })
         } else {
-            k.score
+            (k.score, self.zug_linie(k.code))
         }
     }
 
@@ -574,7 +638,17 @@ impl<'a> Sucher<'a> {
         ordered
     }
 
-    fn speichere(&mut self, key: u64, depth: i32, value: f64, alpha0: f64, beta0: f64, mv: Option<u16>) {
+    #[allow(clippy::too_many_arguments)]
+    fn speichere(
+        &mut self,
+        key: u64,
+        depth: i32,
+        value: f64,
+        alpha0: f64,
+        beta0: f64,
+        mv: Option<u16>,
+        linie: &[u16],
+    ) {
         if !self.opt.tt {
             return;
         }
@@ -589,6 +663,13 @@ impl<'a> Sucher<'a> {
             Some(old) if depth < old.depth => {}
             _ => {
                 self.tt.insert(key, Eintrag { depth, value, kind, mv });
+                if self.linien {
+                    if kind == EXAKT {
+                        self.tt_linien.insert(key, linie.to_vec());
+                    } else {
+                        self.tt_linien.remove(&key);
+                    }
+                }
             }
         }
     }
@@ -604,7 +685,7 @@ impl<'a> Sucher<'a> {
         ply: usize,
         root: bool,
         null_ok: bool,
-    ) -> (f64, Option<u16>) {
+    ) -> (f64, Option<u16>, Vec<u16>) {
         self.knoten += 1;
         if self.zeit_aktiv && self.knoten & 31 == 0 {
             if let Some(deadline) = self.deadline {
@@ -614,18 +695,18 @@ impl<'a> Sucher<'a> {
             }
         }
         if self.abbruch {
-            return (0.0, None);
+            return (0.0, None, Vec::new());
         }
         let gamma = self.opt.gamma;
 
         if depth <= 0 {
             if pos.legal_moves().is_empty() {
-                return (0.0, None);
+                return (0.0, None, Vec::new());
             }
             let roh = self.total(pos);
             let stand = f64::from(self.squash(roh));
-            let (value, _) = self.ruhesuche(pos, stand, alpha, beta, QUIESCENCE_PLIES);
-            return (value, None);
+            let (value, _, linie) = self.ruhesuche(pos, stand, alpha, beta, QUIESCENCE_PLIES);
+            return (value, None, linie);
         }
 
         let (alpha0, beta0) = (alpha, beta);
@@ -633,7 +714,7 @@ impl<'a> Sucher<'a> {
         let key = mit_zaehler(th, pos);
         let mut tt_move = None;
         if self.opt.tt {
-            if let Some(e) = self.tt.get(&key) {
+            if let Some(&e) = self.tt.get(&key) {
                 tt_move = e.mv;
                 if ply > 0 && !root && e.depth >= depth {
                     let schnitt = match e.kind {
@@ -642,7 +723,12 @@ impl<'a> Sucher<'a> {
                         _ => e.value <= alpha,
                     };
                     if schnitt {
-                        return (e.value, e.mv);
+                        let linie = if self.linien && e.kind == EXAKT {
+                            self.tt_linien.get(&key).cloned().unwrap_or_else(|| vec![LINIE_LUECKE])
+                        } else {
+                            Vec::new()
+                        };
+                        return (e.value, e.mv, linie);
                     }
                 }
             }
@@ -650,7 +736,7 @@ impl<'a> Sucher<'a> {
 
         let moves = legale_zuege(pos);
         if moves.is_empty() {
-            return (0.0, None);
+            return (0.0, None, Vec::new());
         }
         let codes: Vec<u16> = moves.iter().map(|&m| code(m)).collect();
         let stelle = |c: u16| codes.iter().position(|&x| x == c);
@@ -661,14 +747,16 @@ impl<'a> Sucher<'a> {
                 let (kinder, order) = self.kinder(pos, &moves);
                 self.root_order = order.iter().map(|&i| kinder[i].code).collect();
                 let (mut best, mut best_move) = (-INF, None);
+                let mut pv: Vec<u16> = Vec::new();
                 for i in order {
                     let k = &kinder[i];
-                    let value = if k.total.is_none() {
-                        k.score
+                    let (value, linie) = if k.total.is_none() {
+                        (k.score, self.exakt_linie(k.code))
                     } else if k.score <= alpha {
                         if k.score > best {
                             best = k.score;
                             best_move = Some(k.code);
+                            pv = self.zug_linie(k.code);
                         }
                         break;
                     } else {
@@ -677,14 +765,15 @@ impl<'a> Sucher<'a> {
                     if value > best {
                         best = value;
                         best_move = Some(k.code);
+                        pv = linie;
                     }
                     if best >= beta {
                         break;
                     }
                     alpha = alpha.max(best);
                 }
-                self.speichere(key, depth, best, alpha0, beta0, best_move);
-                return (best, best_move);
+                self.speichere(key, depth, best, alpha0, beta0, best_move, &pv);
+                return (best, best_move, pv);
             }
             let mut order: Vec<usize> = Vec::with_capacity(moves.len());
             let mut drin = vec![false; moves.len()];
@@ -706,7 +795,7 @@ impl<'a> Sucher<'a> {
                 if !pos.is_check() && has_non_pawn && beta < 0.85 && beta > -INF {
                     if let Some(null) = nullzug(pos) {
                         self.verlauf.push((stellungsschluessel(&null), hat_legales_ep(pos)));
-                        let (reply, _) = self.negamax(
+                        let (reply, _, _) = self.negamax(
                             &null,
                             depth - 3,
                             -beta / gamma,
@@ -717,11 +806,11 @@ impl<'a> Sucher<'a> {
                         );
                         self.verlauf.pop();
                         if self.abbruch {
-                            return (0.0, None);
+                            return (0.0, None, Vec::new());
                         }
                         let value = -gamma * reply;
                         if value >= beta {
-                            return (value, None);
+                            return (value, None, Vec::new());
                         }
                     }
                 }
@@ -730,6 +819,7 @@ impl<'a> Sucher<'a> {
         }
 
         let (mut best, mut best_move) = (-INF, None);
+        let mut pv: Vec<u16> = Vec::new();
 
         if depth == 1 && !root {
             let mut candidate = self.killers.get(ply).copied().flatten().filter(|&c| stelle(c).is_some());
@@ -741,12 +831,12 @@ impl<'a> Sucher<'a> {
                 let i = stelle(c).unwrap();
                 tried = Some(i);
                 let (kinder, _) = self.kinder(pos, &moves[i..=i]);
-                best = self.front_wert(&kinder[0], alpha, beta);
+                (best, pv) = self.front_wert(&kinder[0], alpha, beta);
                 best_move = Some(c);
                 if best >= beta {
                     self.merke_killer(ply, c);
-                    self.speichere(key, depth, best, alpha0, beta0, best_move);
-                    return (best, best_move);
+                    self.speichere(key, depth, best, alpha0, beta0, best_move, &pv);
+                    return (best, best_move, pv);
                 }
                 alpha = alpha.max(best);
             }
@@ -755,12 +845,13 @@ impl<'a> Sucher<'a> {
             let (kinder, order) = self.kinder(pos, &remaining);
             for i in order {
                 let k = &kinder[i];
-                let value = if k.total.is_none() {
-                    k.score
+                let (value, linie) = if k.total.is_none() {
+                    (k.score, self.exakt_linie(k.code))
                 } else if k.score <= alpha {
                     if k.score > best {
                         best = k.score;
                         best_move = Some(k.code);
+                        pv = self.zug_linie(k.code);
                     }
                     break;
                 } else {
@@ -769,6 +860,7 @@ impl<'a> Sucher<'a> {
                 if value > best {
                     best = value;
                     best_move = Some(k.code);
+                    pv = linie;
                 }
                 if best >= beta {
                     self.merke_killer(ply, k.code);
@@ -776,8 +868,8 @@ impl<'a> Sucher<'a> {
                 }
                 alpha = alpha.max(best);
             }
-            self.speichere(key, depth, best, alpha0, beta0, best_move);
-            return (best, best_move);
+            self.speichere(key, depth, best, alpha0, beta0, best_move, &pv);
+            return (best, best_move, pv);
         }
 
         let in_check = pos.is_check();
@@ -793,26 +885,38 @@ impl<'a> Sucher<'a> {
 
             let child_th = stellungsschluessel(&child);
             self.verlauf.push((child_th, irr));
-            let value = match partieende(&child) {
-                MATT => 1.0,
-                REMIS => 0.0,
-                _ if !irr && self.wiederholung(2) => 0.0,
-                _ => {
+            let mut rest: Vec<u16> = Vec::new();
+            let exakt = match partieende(&child) {
+                MATT => Some(1.0),
+                REMIS => Some(0.0),
+                _ if !irr && self.wiederholung(2) => Some(0.0),
+                _ => None,
+            };
+            let value = match exakt {
+                Some(v) => {
+                    if self.linien {
+                        rest.push(LINIE_EXAKT);
+                    }
+                    v
+                }
+                None => {
                     let mut value = None;
                     if self.opt.reduktionen && depth >= 3 && index >= 3 && quiet && !in_check && !gives_check {
-                        let (reply, _) =
+                        let (reply, _, weiter) =
                             self.negamax(&child, depth - 2, -beta / gamma, -alpha / gamma, ply + 1, false, true);
                         let reduced = -gamma * reply;
                         if reduced <= alpha {
                             value = Some(reduced);
+                            rest = weiter;
                         }
                     }
                     match value {
                         Some(v) => v,
                         None if self.abbruch => 0.0,
                         None => {
-                            let (reply, _) =
+                            let (reply, _, weiter) =
                                 self.negamax(&child, depth - 1, -beta / gamma, -alpha / gamma, ply + 1, false, true);
+                            rest = weiter;
                             -gamma * reply
                         }
                     }
@@ -820,12 +924,15 @@ impl<'a> Sucher<'a> {
             };
             self.verlauf.pop();
             if self.abbruch {
-                return (0.0, None);
+                return (0.0, None, Vec::new());
             }
 
             if value > best {
                 best = value;
                 best_move = Some(c);
+                if self.linien {
+                    pv = kette(c, rest);
+                }
             }
             if best >= beta {
                 if quiet {
@@ -837,8 +944,8 @@ impl<'a> Sucher<'a> {
             alpha = alpha.max(best);
         }
 
-        self.speichere(key, depth, best, alpha0, beta0, best_move);
-        (best, best_move)
+        self.speichere(key, depth, best, alpha0, beta0, best_move, &pv);
+        (best, best_move, pv)
     }
 
     /// schnellsuche(): iterativ vertiefen, Ergebnis der letzten fertigen Runde.
@@ -850,7 +957,7 @@ impl<'a> Sucher<'a> {
         zeit: Option<f64>,
         mut melde: impl FnMut(i32, f64, Option<u16>, &Sucher),
     ) -> Ergebnis {
-        let mut ergebnis = Ergebnis { zug: None, wert: 0.0, tiefe: 0, blaetter: 0, knoten: 0 };
+        let mut ergebnis = Ergebnis { zug: None, wert: 0.0, tiefe: 0, blaetter: 0, knoten: 0, linie: Vec::new() };
         if pos.legal_moves().is_empty() {
             return ergebnis;
         }
@@ -858,10 +965,11 @@ impl<'a> Sucher<'a> {
         self.deadline = zeit.map(|z| started + std::time::Duration::from_secs_f64(z));
         for current in 1..=depth {
             self.zeit_aktiv = zeit.is_some() && current >= 2;
-            let (value, mv) = self.negamax(pos, current, -INF, INF, 0, true, true);
+            let (value, mv, linie) = self.negamax(pos, current, -INF, INF, 0, true, true);
             if self.abbruch {
                 break;
             }
+            ergebnis.linie = linie;
             ergebnis.zug = mv;
             ergebnis.wert = value;
             ergebnis.tiefe = current;

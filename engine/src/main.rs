@@ -1,6 +1,16 @@
 //! UCI-Schnittstelle der Engine. Neben dem Üblichen (position, go depth /
 //! go movetime, bestmove) gibt es zwei Prüfbefehle für den Vergleich mit
 //! Python: 'bewertung' und 'zuege'.
+//!
+//! Für das Training (TD-Leaf) gibt die Engine mit der Option 'Blattausgabe'
+//! nach jeder Suche zusätzlich die Hauptvariante bis zum Blatt aus, samt
+//! Ruhesuche:
+//!
+//!     info string blatt wert W exakt 0|1 luecke 0|1 pv ZUG ...
+//!
+//! 'exakt': Die Variante endet in Matt, Remis oder einer Wiederholung, der
+//! Wert kommt nicht aus der Bewertung. 'luecke': Die Variante ist unvollständig.
+//! Ohne die Option ändert sich an Ausgabe und Suche nichts.
 
 mod eval;
 mod search;
@@ -11,7 +21,10 @@ use shakmaty::fen::Fen;
 use shakmaty::{CastlingMode, Chess, Color, Position};
 
 use eval::Net;
-use search::{code, finde_zug, hat_legales_ep, legale_zuege, stellungsschluessel, uci, unumkehrbar, Bewerter, Optionen, Sucher};
+use search::{
+    code, finde_zug, hat_legales_ep, legale_zuege, stellungsschluessel, uci, unumkehrbar, Bewerter, Optionen, Sucher,
+    LINIE_EXAKT, LINIE_LUECKE,
+};
 
 const MAX_TIEFE: i32 = 64;
 
@@ -69,6 +82,7 @@ fn main() {
     let mut cache_mb = 32usize;
     let mut tiefe_vorgabe = 4i32;
     let mut treu = false;
+    let mut blattausgabe = false;
     let mut bewerter: Option<Bewerter> = None;
 
     if let Some(pfad) = std::env::args().nth(1) {
@@ -97,6 +111,7 @@ fn main() {
                 println!("option name Suchtabelle type check default true");
                 println!("option name Reduktionen type check default true");
                 println!("option name Pythontreu type check default false");
+                println!("option name Blattausgabe type check default false");
                 println!("uciok");
             }
             "isready" => println!("readyok"),
@@ -121,6 +136,7 @@ fn main() {
                     "suchtabelle" => optionen.tt = wert == "true",
                     "reduktionen" => optionen.reduktionen = wert == "true",
                     "pythontreu" => treu = wert == "true",
+                    "blattausgabe" => blattausgabe = wert == "true",
                     _ => {}
                 }
             }
@@ -154,6 +170,7 @@ fn main() {
                 bw.treu = treu;
                 let start = std::time::Instant::now();
                 let mut sucher = Sucher::new(bw, &optionen, partie.verlauf.clone());
+                sucher.linien = blattausgabe;
                 let ergebnis = sucher.suche(&partie.pos, tiefe, zeit, |d, wert, zug, s| {
                     let ms = start.elapsed().as_millis();
                     println!(
@@ -167,6 +184,17 @@ fn main() {
                     "info string wert {:.9} tiefe {} blaetter {} knoten {}",
                     ergebnis.wert, ergebnis.tiefe, ergebnis.blaetter, ergebnis.knoten
                 );
+                if blattausgabe {
+                    let zuege: Vec<String> =
+                        ergebnis.linie.iter().filter(|&&c| c < LINIE_LUECKE).map(|&c| uci(c)).collect();
+                    println!(
+                        "info string blatt wert {:?} exakt {} luecke {} pv {}",
+                        ergebnis.wert,
+                        u8::from(ergebnis.linie.last() == Some(&LINIE_EXAKT)),
+                        u8::from(ergebnis.linie.contains(&LINIE_LUECKE)),
+                        zuege.join(" ")
+                    );
+                }
                 println!("bestmove {}", ergebnis.zug.map_or("0000".to_string(), uci));
             }
             "bewertung" => {

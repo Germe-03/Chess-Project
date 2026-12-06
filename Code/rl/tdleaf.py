@@ -100,6 +100,55 @@ def _leer(result: str, plies: int):
     return roh, result, plies
 
 
+def lambda_returns(
+    search_values: list[float],
+    outcomes: list[float | None],
+    zufall: list[bool],
+    schluss_wert: float | None,
+    gamma: float,
+    td_lambda: float,
+    schnitt: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    λ-Returns einer Partie aus ihren Suchwerten (Schritte 4 und 5 oben), je
+    Halbzug: (Return mit λ, Return mit λ = 1). 'outcomes' ist None, solange
+    die Partie weitergeht; 'schluss_wert' ist der Suchwert W_T nach dem letzten
+    Zug und nur nötig, wenn die Partie am Zuglimit abgebrochen wurde.
+    'zufall' und 'schnitt' wie in play_episode_tdleaf_roh().
+
+    Eigene Funktion, damit das Training auf gespeicherten Partien der
+    Rust-Engine (lernen.py) dieselbe Rechnung benutzt.
+    """
+    following = list(search_values[1:])
+    if outcomes[-1] is None:
+        following.append(schluss_wert)
+
+    targets = np.array(
+        [
+            outcome if outcome is not None else -gamma * following[t]
+            for t, outcome in enumerate(outcomes)
+        ],
+        dtype=np.float64,
+    )
+    returns = targets.copy()
+    for t in range(len(returns) - 2, -1, -1):
+        returns[t] = (1.0 - td_lambda) * targets[t] - gamma * td_lambda * returns[t + 1]
+    monte_carlo = targets.copy()
+    for t in range(len(monte_carlo) - 2, -1, -1):
+        monte_carlo[t] = -gamma * monte_carlo[t + 1]
+
+    if schnitt and any(zufall):
+        # Am Zufallszug enden beide Returns am eigenen Suchwert W_t.
+        returns[-1] = monte_carlo[-1] = search_values[-1] if zufall[-1] else targets[-1]
+        for t in range(len(returns) - 2, -1, -1):
+            if zufall[t]:
+                returns[t] = monte_carlo[t] = search_values[t]
+            else:
+                returns[t] = (1.0 - td_lambda) * targets[t] - gamma * td_lambda * returns[t + 1]
+                monte_carlo[t] = -gamma * monte_carlo[t + 1]
+    return returns, monte_carlo
+
+
 def play_episode_tdleaf_roh(
     net: ValueNet,
     rng,
@@ -198,33 +247,11 @@ def play_episode_tdleaf_roh(
 
     # W_(t+1) für den letzten Schritt: Bei einem Abbruch am Zuglimit geht die
     # Partie eigentlich weiter, also wird mit einer letzten Suche gebootstrappt.
-    following = search_values[1:]
+    schluss_wert = None
     if outcomes[-1] is None:
-        following.append(search(board, net, depth, gamma, quiescence_plies, options, **mit_cache).value)
-
-    targets = np.array(
-        [
-            outcome if outcome is not None else -gamma * following[t]
-            for t, outcome in enumerate(outcomes)
-        ],
-        dtype=np.float64,
-    )
-    returns = targets.copy()
-    for t in range(len(returns) - 2, -1, -1):
-        returns[t] = (1.0 - td_lambda) * targets[t] - gamma * td_lambda * returns[t + 1]
-    monte_carlo = targets.copy()
-    for t in range(len(monte_carlo) - 2, -1, -1):
-        monte_carlo[t] = -gamma * monte_carlo[t + 1]
-
+        schluss_wert = search(board, net, depth, gamma, quiescence_plies, options, **mit_cache).value
+    returns, monte_carlo = lambda_returns(search_values, outcomes, zufall, schluss_wert, gamma, td_lambda, schnitt)
     if schnitt and any(zufall):
-        # Am Zufallszug enden beide Returns am eigenen Suchwert W_t.
-        returns[-1] = monte_carlo[-1] = search_values[-1] if zufall[-1] else targets[-1]
-        for t in range(len(returns) - 2, -1, -1):
-            if zufall[t]:
-                returns[t] = monte_carlo[t] = search_values[t]
-            else:
-                returns[t] = (1.0 - td_lambda) * targets[t] - gamma * td_lambda * returns[t + 1]
-                monte_carlo[t] = -gamma * monte_carlo[t + 1]
         leaves = [leaf for leaf in leaves if not zufall[leaf[0]]]
 
     if not leaves:
