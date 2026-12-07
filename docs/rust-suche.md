@@ -295,10 +295,43 @@ Ergebnis: Generation 2 liegt **79 Elo über der Engine ohne Netz** (Standardfehl
 
 Vorbehalt zur Messung: Der Rechner lief bis 09:28 auf Akku (Ladung von 95 % auf 37 %), danach am Netz; die Stufen 1400 und 1600 und der grössere Teil der Stufe 1800 fallen in die Zeit auf Akku. Der Stromsparmodus war aus. Die eigene Engine rechnet mit fester Tiefe, Stockfish mit festem Zeitbudget; ob Stockfish auf Akku weniger weit rechnet und die Zahl dadurch zu hoch ausfällt, ist nicht gemessen. Die Messungen von v14, ohne Netz und Generation 1 liefen am Netz.
 
+**Generation 2 gegen v14.** Dasselbe Netz gegen v14, beide Rust mit Tiefe 8, feste 240 Partien (alpha = beta = 1e-9), Eröffnungen 11975 bis 12095, Rechner am Netz: 155 / 33 / 52, 71.5 %, **+159 ± 24**. Im Protokoll steht wegen der engen Schranken "nicht entschieden"; mit den üblichen Schranken (0 gegen +40, ±2.94) wäre der Test bei der ersten zulässigen Prüfung nach 32 Partien angenommen worden (LLR +7.81), am Ende steht LLR +13.90. Generation 1 kam gegen denselben Gegner auf +32 ± 20.
+
+| Paarung (Tiefe 8) | Elo-Differenz im Selbstvergleich | Differenz auf der Messlatte |
+|---|---|---|
+| ohne Netz gegen v14 | +38 ± 20 | -27 ± 21 |
+| Generation 1 gegen ohne Netz | +112 ± 21 | +63 ± 21 |
+| Generation 1 gegen v14 | +32 ± 20 | +36 ± 21 |
+| Generation 2 gegen Generation 1 | +150 ± 42 und +106 ± 36 (früh beendet) | +16 ± 22 |
+| Generation 2 gegen v14 | +159 ± 24 | +52 ± 21 |
+
+Gegen v14 ist Generation 2 im direkten Spiel klar stärker, anders als Generation 1. Der Sprung von Generation 1 zu Generation 2 beträgt im Selbstvergleich über 100 Elo, auf der Messlatte 16. Selbstvergleiche zwischen diesen Netzen sagen also die Richtung, nicht die Grösse. Naheliegende Erklärung, nicht geprüft: Die Netze lernen aus Partien der eigenen Familie (gleiche Suche, gleiches Φ) und nutzen deren Schwächen; gegen Stockfish zählt das weniger. Generation 2 direkt gegen die Engine ohne Netz ist nicht gemessen.
+
+**Befund.** Alle Netze aus rund 1.05 Millionen lernbaren Stellungen, erzeugt bei Tiefe 6, gemessen bei Tiefe 8. Fehlerangaben sind Standardfehler.
+
+| Generation | Stellungen | Trainingstiefe | λ | Lernrate | Epoche | Vergleich | SPRT | Elo-Differenz | Messlatte |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 (ohne Netz) | - | - | - | - | - | gegen v14 | nicht entschieden, 240 Partien | +38 ± 20 | 1821 ± 15 |
+| 1 | 1 050 087 | 6 | 0.5 | 1e-4 | 6 | gegen ohne Netz | angenommen nach 56; fest 240 | +54 ± 18 | - |
+| 1 | 1 050 087 | 6 | 0.8 | 1e-4 | 6 | gegen ohne Netz | nicht entschieden, 240 Partien | +1 ± 21 | - |
+| 1 | 1 050 087 | 6 | 0.95 | 1e-4 | 4 | gegen ohne Netz | angenommen nach 80; fest 240 | +112 ± 21 | 1884 ± 15 |
+| 1 | | | 0.95 | 1e-4 | 4 | gegen v14 | nicht entschieden, 240 Partien | +32 ± 20 | |
+| 2 | 1 050 012 | 6 | 0.8 | 3e-5 | 6 | gegen Generation 1 | angenommen nach 88 | +106 ± 36 | - |
+| 2 | 1 050 012 | 6 | 0.95 | 3e-5 | 6 | gegen Generation 1 | angenommen nach 32 | +150 ± 42 | 1900 ± 15 |
+| 2 | | | 0.95 | 3e-5 | 6 | gegen v14 | fest 240 (üblicher SPRT: angenommen nach 32) | +159 ± 24 | |
+
+- **Die Frage des Auftrags ist mit Ja beantwortet.** Ein über die Rust-Suche mit TD-Leaf trainiertes Netz ist bei 8 Halbzügen stärker als die Engine ohne Netz: auf der Messlatte +63 ± 21 (Generation 1) und +79 ± 21 (Generation 2), im direkten Vergleich +112 ± 21 (Generation 1).
+- **Die zweite Generation bringt auf der Messlatte keinen gesicherten Zuwachs** (+16 ± 22 gegen Generation 1), im Selbstvergleich dagegen einen grossen. Von der Abbruchregel (mehr als zwei Generationen ohne Fortschritt) ist das nicht erfasst: Beide Generationen liegen klar über der Variante ohne Netz.
+- **λ 0.95 ist in Generation 1 das beste der drei gemessenen λ** (+112 gegen +54 und +1). In Generation 2 liegt es im Selbstvergleich vor λ 0.8 (+150 ± 42 gegen +106 ± 36), der Unterschied ist nicht gesichert. Gespielt hat je λ nur das Netz mit dem kleinsten Prüffehler; wie die Lernrate auf die Spielstärke wirkt, ist damit nicht gemessen. In Generation 2 fällt fast der ganze Lerngewinn in die erste Epoche.
+- **Die Netzausgabe wächst** (mittlerer Betrag 0.12 in Generation 1, 0.21 in Generation 2, mehr als v9 mit Skala 1.5, das im SPRT klar verlor). Bisher schadet das nicht; ob es in einer dritten Generation kippt, ist offen.
+
+Einschränkungen: je Variante eine Messlatte mit 800 Partien; die Netze wurden im Selbstvergleich ausgewählt, nicht auf der Messlatte; die Messlatte von Generation 2 lief zum Teil auf Akku (siehe oben); Daten aus Tiefe 6, Spiel bei Tiefe 8, Daten aus Tiefe 8 sind ungeprüft; warum λ 0.8 in Generation 1 nichts bringt, ist ungeklärt. Eingetragen ist keines der Netze; v14 bleibt die letzte Version in der Registry.
+
 ### Offen
 
 - **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.
 - **Lichess-Bot.** `Code/lichess_bot.py` lädt Versionen noch über den Python-Pfad und kann v14 nicht spielen. Für Partien mit Uhr braucht die Engine zudem eine bessere Zeiteinteilung als die 40-Prozent-Regel.
 - **Prüfstand.** `Code/rl/testbench.py` rechnet alle Versionen über den Python-Pfad und kennt das Feld `"uci"` nicht; v14 fehlt im Prüfbericht wie schon v12 und v13.
 - **Aktive Version.** Aktiv bleibt v9; v14 ist eingetragen, nicht aktiviert.
-- Weiterhin offen wie oben: Training über die Rust-Suche, render.com.
+- **Training über die Rust-Suche.** Gemessen bis Generation 2 (Messlatte 1900 ± 15, nicht eingetragen). Offen: Eintrag als v15, eine dritte Generation, Daten aus Tiefe 8, Wiederholung der Messlatte von Generation 2 am Netz.
+- Weiterhin offen wie oben: render.com.
