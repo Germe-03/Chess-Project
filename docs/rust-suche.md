@@ -1,6 +1,6 @@
 # Entscheidung: Suche und Bewertung in Rust
 
-Entschieden am 2026-12-05 vom Projektinhaber, nach den Messungen vom 3. bis 5. Dezember. Stand: umgesetzt am selben Tag, v14 gemessen (siehe [Umsetzung und Ergebnis](#umsetzung-und-ergebnis)).
+Entschieden am 2026-12-05 vom Projektinhaber, nach den Messungen vom 3. bis 5. Dezember. Stand: umgesetzt am selben Tag, v14 gemessen (siehe [Umsetzung und Ergebnis](#umsetzung-und-ergebnis)); v15 mit dem über die Rust-Suche trainierten Netz eingetragen am 2026-12-07 (siehe [v15](#v15)).
 
 ## Anlass
 
@@ -293,7 +293,7 @@ Beide Tests enden früh und überschätzen deshalb; der erste nach der kleinsten
 
 Ergebnis: Generation 2 liegt **79 Elo über der Engine ohne Netz** (Standardfehler der Differenz rund 21, knapp vier Standardfehler) und 52 über v14 (gut zwei Standardfehler). Gegenüber Generation 1 sind es **+16 bei einem Standardfehler von rund 22**: kein gesicherter Fortschritt. Die Stufen zeigen kein einheitliches Bild (1600 und 2000 besser, 1400 und 1800 schlechter als Generation 1). Der direkte Vergleich (+150 und +106 gegen Generation 1) hat wieder stark überschätzt.
 
-Vorbehalt zur Messung: Der Rechner lief bis 09:28 auf Akku (Ladung von 95 % auf 37 %), danach am Netz; die Stufen 1400 und 1600 und der grössere Teil der Stufe 1800 fallen in die Zeit auf Akku. Der Stromsparmodus war aus. Die eigene Engine rechnet mit fester Tiefe, Stockfish mit festem Zeitbudget; ob Stockfish auf Akku weniger weit rechnet und die Zahl dadurch zu hoch ausfällt, ist nicht gemessen. Die Messungen von v14, ohne Netz und Generation 1 liefen am Netz.
+Vorbehalt zur Messung: Der Rechner lief bis 09:28 auf Akku (Ladung von 95 % auf 37 %), danach am Netz; die Stufen 1400 und 1600 und der grössere Teil der Stufe 1800 fallen in die Zeit auf Akku. Der Stromsparmodus war aus. Die eigene Engine rechnet mit fester Tiefe, Stockfish mit festem Zeitbudget; ob Stockfish auf Akku weniger weit rechnet und die Zahl dadurch zu hoch ausfällt, ist nicht gemessen. Die Messungen von v14, ohne Netz und Generation 1 liefen am Netz. Nachtrag: am Netz wiederholt, siehe [v15](#v15).
 
 **Generation 2 gegen v14.** Dasselbe Netz gegen v14, beide Rust mit Tiefe 8, feste 240 Partien (alpha = beta = 1e-9), Eröffnungen 11975 bis 12095, Rechner am Netz: 155 / 33 / 52, 71.5 %, **+159 ± 24**. Im Protokoll steht wegen der engen Schranken "nicht entschieden"; mit den üblichen Schranken (0 gegen +40, ±2.94) wäre der Test bei der ersten zulässigen Prüfung nach 32 Partien angenommen worden (LLR +7.81), am Ende steht LLR +13.90. Generation 1 kam gegen denselben Gegner auf +32 ± 20.
 
@@ -325,13 +325,33 @@ Gegen v14 ist Generation 2 im direkten Spiel klar stärker, anders als Generatio
 - **λ 0.95 ist in Generation 1 das beste der drei gemessenen λ** (+112 gegen +54 und +1). In Generation 2 liegt es im Selbstvergleich vor λ 0.8 (+150 ± 42 gegen +106 ± 36), der Unterschied ist nicht gesichert. Gespielt hat je λ nur das Netz mit dem kleinsten Prüffehler; wie die Lernrate auf die Spielstärke wirkt, ist damit nicht gemessen. In Generation 2 fällt fast der ganze Lerngewinn in die erste Epoche.
 - **Die Netzausgabe wächst** (mittlerer Betrag 0.12 in Generation 1, 0.21 in Generation 2, mehr als v9 mit Skala 1.5, das im SPRT klar verlor). Bisher schadet das nicht; ob es in einer dritten Generation kippt, ist offen.
 
-Einschränkungen: je Variante eine Messlatte mit 800 Partien; die Netze wurden im Selbstvergleich ausgewählt, nicht auf der Messlatte; die Messlatte von Generation 2 lief zum Teil auf Akku (siehe oben); Daten aus Tiefe 6, Spiel bei Tiefe 8, Daten aus Tiefe 8 sind ungeprüft; warum λ 0.8 in Generation 1 nichts bringt, ist ungeklärt. Eingetragen ist keines der Netze; v14 bleibt die letzte Version in der Registry.
+Einschränkungen: je Variante eine Messlatte mit 800 Partien; die Netze wurden im Selbstvergleich ausgewählt, nicht auf der Messlatte; die erste Messlatte von Generation 2 lief zum Teil auf Akku (am Netz wiederholt, siehe [v15](#v15)); Daten aus Tiefe 6, Spiel bei Tiefe 8, Daten aus Tiefe 8 sind ungeprüft; warum λ 0.8 in Generation 1 nichts bringt, ist ungeklärt. Das Netz der Generation 2 (λ 0.95) ist als v15 eingetragen.
+
+### v15
+
+Eingetragen am 2026-12-07: das Netz der Generation 2 (λ 0.95, Lernrate 3e-5, Epoche 6) als `models/full_v15.npz`, gleicher Hash wie `runs/g2/netze/l0.95_lr3e-5_e6.npz`. Suche wie v14: Rust über UCI, Tiefe 8, gleiche Optionen. Aktiv bleibt v9.
+
+**Messlatte am Netz wiederholt.** `python -m Code.rl.messlatte --version v15 --workers 9`, Stockfish 19 mit 0.2 s/Zug, je 200 Partien, dieselben Eröffnungen wie bei der ersten Messung. Der Rechner hing durchgehend am Netz und schlief nicht; der Stromzustand wurde alle 2 Minuten protokolliert (`runs/g2/messlatte_v15_strom.log`, nicht im Repo). Die Rechnerlast wurde wie bei den früheren Messungen nicht protokolliert. Punkte von 200:
+
+| Stufe | v14 | ohne Netz | Generation 1 | v15, erste Messung (teils Akku) | v15 am Netz | v15 am Netz: S / R / N |
+|---|---|---|---|---|---|---|
+| 1400 | 194.5 | 193.0 | 194.5 | 191.5 | 196.0 | 196 / 0 / 4 |
+| 1600 | 133.0 | 130.0 | 139.0 | 153.0 | 159.5 | 158 / 3 / 39 |
+| 1800 | 119.5 | 101.5 | 124.5 | 121.0 | 128.5 | 124 / 9 / 67 |
+| 2000 | 72.5 | 74.0 | 89.5 | 93.5 | 102.5 | 100 / 5 / 95 |
+| **Messlatte** | **1848 ± 15** | **1821 ± 15** | **1884 ± 15** | **1900 ± 15** | **1938 ± 16** | |
+
+Ergebnis: **1938 ± 16**. Diese Zahl steht in der Registry als Messlatte von v15, die erste Messung daneben als `messlatte_akku`. Der Abstand beträgt +90 zu v14, +117 zur Engine ohne Netz und +54 zu Generation 1, jeweils bei einem Standardfehler der Differenz von rund 22.
+
+Die zweite Messung liegt auf allen vier Stufen über der ersten, insgesamt um 38 Elo. Damit zeigt sie in die Gegenrichtung des Vorbehalts: Ein auf Akku langsamerer Stockfish hätte die erste Zahl erhöht, nicht gesenkt. Die eigene Engine rechnet mit fester Tiefe, ihre Züge hängen also nicht von der Rechenzeit ab. Stockfish rechnet mit festem Zeitbudget und spielt deshalb auch bei denselben Eröffnungen nicht dieselben Partien. Der Unterschied von 38 liegt bei knapp zwei Standardfehlern der Differenz und ist am ehesten Streuung zwischen zwei Messungen. Dass der Akku dazu beigetragen hat, ist nicht gezeigt. Beide Messungen zusammen (1600 Partien) ergeben 1919 ± 11.
+
+Für die Vergleiche folgt daraus: v14, die Variante ohne Netz und Generation 1 sind je nur einmal gemessen. Wenn zwei Messungen derselben Engine 38 Elo auseinanderliegen, ist das mit dem Standardfehler vereinbar. Es zeigt aber, dass eine einzelne Differenz von 20 bis 40 Elo wenig trägt. In beiden Messungen ist v15 klar stärker als v14 (+52 und +90, direkt +159 ± 24) und als die Engine ohne Netz (+79 und +117). Ob v15 stärker ist als Generation 1, bleibt offen: Die erste Messung ergab +16, die zweite +54.
 
 ### Offen
 
 - **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.
-- **Lichess-Bot.** `Code/lichess_bot.py` lädt Versionen noch über den Python-Pfad und kann v14 nicht spielen. Für Partien mit Uhr braucht die Engine zudem eine bessere Zeiteinteilung als die 40-Prozent-Regel.
-- **Prüfstand.** `Code/rl/testbench.py` rechnet alle Versionen über den Python-Pfad und kennt das Feld `"uci"` nicht; v14 fehlt im Prüfbericht wie schon v12 und v13.
-- **Aktive Version.** Aktiv bleibt v9; v14 ist eingetragen, nicht aktiviert.
-- **Training über die Rust-Suche.** Gemessen bis Generation 2 (Messlatte 1900 ± 15, nicht eingetragen). Offen: Eintrag als v15, eine dritte Generation, Daten aus Tiefe 8, Wiederholung der Messlatte von Generation 2 am Netz.
+- **Lichess-Bot.** `Code/lichess_bot.py` lädt Versionen noch über den Python-Pfad und kann v14 und v15 nicht spielen. Für Partien mit Uhr braucht die Engine zudem eine bessere Zeiteinteilung als die 40-Prozent-Regel.
+- **Prüfstand.** `Code/rl/testbench.py` rechnet alle Versionen über den Python-Pfad und kennt das Feld `"uci"` nicht; v14 und v15 fehlen im Prüfbericht wie schon v12 und v13.
+- **Aktive Version.** Aktiv bleibt v9; v14 und v15 sind eingetragen, nicht aktiviert.
+- **Training über die Rust-Suche.** Gemessen bis Generation 2, eingetragen als v15 (Messlatte am Netz 1938 ± 16). Offen: eine dritte Generation, Daten aus Tiefe 8, Generation 2 direkt gegen die Engine ohne Netz.
 - Weiterhin offen wie oben: render.com.

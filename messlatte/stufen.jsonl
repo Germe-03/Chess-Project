@@ -38,3 +38,7 @@
 {"version": "g2_l095 (Generation 2, lambda 0.95, nicht eingetragen)", "tiefe": 8, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T09:14", "stufe": 1600, "sieg": 148, "remis": 10, "niederlage": 42, "punkte": 153.0, "leistung": 1805.0}
 {"version": "g2_l095 (Generation 2, lambda 0.95, nicht eingetragen)", "tiefe": 8, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T09:33", "stufe": 1800, "sieg": 118, "remis": 6, "niederlage": 76, "punkte": 121.0, "leistung": 1874.0}
 {"version": "g2_l095 (Generation 2, lambda 0.95, nicht eingetragen)", "tiefe": 8, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T09:53", "stufe": 2000, "sieg": 88, "remis": 11, "niederlage": 101, "punkte": 93.5, "leistung": 1977.0}
+{"version": "v15", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T21:41", "stufe": 1400, "sieg": 196, "remis": 0, "niederlage": 4, "punkte": 196.0, "leistung": 2076.0}
+{"version": "v15", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T22:00", "stufe": 1600, "sieg": 158, "remis": 3, "niederlage": 39, "punkte": 159.5, "leistung": 1838.0}
+{"version": "v15", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T22:20", "stufe": 1800, "sieg": 124, "remis": 9, "niederlage": 67, "punkte": 128.5, "leistung": 1902.0}
+{"version": "v15", "tiefe": null, "sf_zeit": 0.2, "partien": 200, "zeit": "2026-12-07T22:39", "stufe": 2000, "sieg": 100, "remis": 5, "niederlage": 95, "punkte": 102.5, "leistung": 2009.0}

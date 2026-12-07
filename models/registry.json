@@ -460,6 +460,66 @@
           "elo_fehler": 23.6,
           "eroeffnung_start": 11975,
           "eroeffnung_ende": 12095
+        },
+        "messlatte": {
+          "elo": 1938.0,
+          "elo_fehler": 15.8,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              196,
+              0,
+              4
+            ],
+            "1600": [
+              158,
+              3,
+              39
+            ],
+            "1800": [
+              124,
+              9,
+              67
+            ],
+            "2000": [
+              100,
+              5,
+              95
+            ]
+          },
+          "datum": "2026-12-07T22:39",
+          "strom": "durchgehend am Netz (runs/g2/messlatte_v15_strom.log)",
+          "prozesse": 9
+        },
+        "messlatte_akku": {
+          "elo": 1900.0,
+          "elo_fehler": 15.4,
+          "datum": "2026-12-07T09:53",
+          "stufen": {
+            "1400": [
+              190,
+              3,
+              7
+            ],
+            "1600": [
+              148,
+              10,
+              42
+            ],
+            "1800": [
+              118,
+              6,
+              76
+            ],
+            "2000": [
+              88,
+              11,
+              101
+            ]
+          },
+          "hinweis": "Erste Messung desselben Netzes vor dem Eintrag, gleiche Eröffnungen, bis 09:28 auf Akku. Beide Messungen zusammen: 1919 ± 11."
         }
       }
     }

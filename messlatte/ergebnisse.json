@@ -452,5 +452,51 @@
   "elo": 1900.0,
   "fehler": 15.4,
   "dauer_minuten": 70.0
+ },
+ {
+  "version": "v15",
+  "tiefe": 8,
+  "uci": "Tiefe 8",
+  "datum": "2026-12-07T22:39",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 196,
+    "remis": 0,
+    "niederlage": 4,
+    "punkte": 196.0,
+    "leistung": 2076.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 158,
+    "remis": 3,
+    "niederlage": 39,
+    "punkte": 159.5,
+    "leistung": 1838.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 124,
+    "remis": 9,
+    "niederlage": 67,
+    "punkte": 128.5,
+    "leistung": 1902.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 100,
+    "remis": 5,
+    "niederlage": 95,
+    "punkte": 102.5,
+    "leistung": 2009.0
+   }
+  ],
+  "elo": 1938.0,
+  "fehler": 15.8,
+  "dauer_minuten": 71.8
  }
 ]
