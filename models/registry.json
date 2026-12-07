@@ -431,6 +431,37 @@
           "gemessen_an": "679 Züge aus 4 Partien gegen sich selbst, ein Kern, Apple M3 Pro"
         }
       }
+    },
+    {
+      "name": "v15",
+      "file": "full_v15.npz",
+      "trained": "2026-12-07",
+      "episodes": 18044,
+      "parent": "v14",
+      "search_depth": 8,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "uci": {
+        "programm": "engine/target/release/schach-engine"
+      },
+      "notes": "Suche wie v14 (Rust über UCI, 8 Halbzüge), neues Netz: mit TD-Leaf im Selbstspiel über die Rust-Suche trainiert, zwei Generationen ab V = 0 (runs/skala/v9_x000.npz). Generation 1: 9134 Partien bei Tiefe 6, Netz ohne Ausgabe; Generation 2: 8910 Partien bei Tiefe 6 mit dem Netz der Generation 1, davon weitergelernt mit λ 0.95, Lernrate 3e-5, Epoche 6 (runs/g2/netze/l0.95_lr3e-5_e6.npz). episodes zählt die Selbstspiel-Partien beider Generationen. Gegen v14 über feste 240 Partien gemessen (Schranken 1e-9, deshalb 'nicht entschieden'; mit den üblichen Schranken 0 gegen +40 wäre der Test nach 32 Partien angenommen worden). Siehe docs/rust-suche.md. Nur lokal.",
+      "results": {
+        "sprt_vs_v14": {
+          "entscheidung": "nicht entschieden",
+          "partien": 240,
+          "sieg": 155,
+          "remis": 33,
+          "niederlage": 52,
+          "punkte": 0.7146,
+          "llr": 13.903,
+          "elo_differenz": 159.4,
+          "elo_fehler": 23.6,
+          "eroeffnung_start": 11975,
+          "eroeffnung_ende": 12095
+        }
+      }
     }
   ],
   "messprotokoll": {
