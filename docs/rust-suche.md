@@ -252,6 +252,49 @@ Ergebnis: Das über die Rust-Suche trainierte Netz ist auf der Messlatte **63 El
 
 Einschränkungen: eine Messung je Variante, je 800 Partien; ausgewählt wurde das Netz als bestes von drei im Selbstvergleich, nicht auf der Messlatte. Die Trainingsdaten stammen aus Tiefe 6, gespielt wird mit Tiefe 8; ob Daten aus Tiefe 8 mehr brächten, ist weiterhin ungeprüft.
 
+**Generation 2, Daten** (`runs/g2/daten`, 2026-12-07). Gespielt mit dem besten Netz der Generation 1 (λ 0.95, Epoche 4), sonst wie Generation 1 (Tiefe 6, epsilon 0.02), Seed 2: 8910 Partien, 1 157 822 Zeilen, davon 1 050 012 lernbar; Abweichungen 0, Lücken 0; 364 000 lernbare Stellungen/h. 7936 Partien enden entschieden, 970 remis (Generation 1: 694), 4 am Zuglimit.
+
+Die Suchwerte enthalten jetzt die Ausgabe des Netzes, und die Lernziele für V sind entsprechend grösser: mittlerer Betrag 0.149 bei λ 0.5, 0.165 bei λ 0.8, 0.214 bei λ 0.95 (Generation 1: 0.025, 0.051, 0.128). Das Netz der Generation 1 hat auf diesen Blättern einen mittleren Betrag von 0.140.
+
+**Generation 2, Training.** 996 137 Lern- und 53 875 Prüfstellungen. Fehlerquadrat auf den Prüfstellungen, in Klammern die Epoche; "Start" ist das Netz, von dem aus gelernt wird, vor dem ersten Schritt:
+
+| Start | Daten | λ | Lernrate | Fehlerquadrat Start | Fehlerquadrat bestes | mittlerer Betrag V |
+|---|---|---|---|---|---|---|
+| Generation 1 | G2 | 0.5 | 3e-5 | 0.00366 | 0.00299 (4) | 0.151 |
+| Generation 1 | G2 | 0.5 | 1e-4 | 0.00366 | 0.00302 (2) | 0.151 |
+| Generation 1 | G2 | 0.8 | 3e-5 | 0.00943 | 0.00657 (6) | 0.167 |
+| Generation 1 | G2 | 0.8 | 1e-4 | 0.00943 | 0.00663 (2) | 0.167 |
+| Generation 1 | G2 | 0.95 | 3e-5 | 0.03506 | 0.02202 (6) | 0.206 |
+| Generation 1 | G2 | 0.95 | 1e-4 | 0.03506 | 0.02217 (2) | 0.207 |
+| Generation 1 | G1 + G2 | 0.95 | 3e-5 | 0.03583 | 0.02457 (6) | 0.182 |
+| V = 0 | G2 | 0.95 | 1e-4 | 0.12951 | 0.02355 (6) | 0.209 |
+| V = 0 | G1 + G2 | 0.95 | 1e-4 | 0.13132 | 0.02492 (4) | 0.184 |
+
+Fast der ganze Gewinn fällt in die erste Epoche, danach ändert sich wenig. Die Ausgabe wächst von Generation zu Generation (bei λ 0.95 von 0.12 auf 0.21): Die Ziele enthalten das eigene V, und der Partieausgang ±1 zieht bei grossem λ weiter nach aussen. Die beiden Zeilen mit G1 + G2 haben doppelt so viele Prüfstellungen (106 970: die letzten 5 % aller Partien, alle aus G2) und sind mit den anderen nur ungefähr vergleichbar.
+
+**Generation 2, Spielstärke.** Zuerst gegen das beste Netz der Generation 1 (λ 0.95, Epoche 4), beide Rust mit Tiefe 8, SPRT 0 gegen +40, Eröffnungen 11915 bis 11975:
+
+| Generation | Stellungen | Trainingstiefe | Start | λ | Lernrate | Epoche | Partien | S / R / N | Elo-Differenz zu Generation 1 | SPRT |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 | 1 050 012 | 6 | Generation 1 | 0.95 | 3e-5 | 6 | 32 | 17 / 11 / 4 | +150 ± 42 | angenommen, LLR +3.92 |
+| 2 | 1 050 012 | 6 | Generation 1 | 0.8 | 3e-5 | 6 | 88 | 49 / 16 / 23 | +106 ± 36 | angenommen, LLR +3.08 |
+
+Beide Tests enden früh und überschätzen deshalb; der erste nach der kleinsten zulässigen Zahl von 16 Paaren. Nach der Erfahrung mit Generation 1 (Selbstvergleich +112, Messlatte +63, gegen v14 kaum etwas) sagt der direkte Vergleich nur, dass die Richtung stimmt.
+
+**Generation 2 auf der Messlatte.** Netz λ 0.95, Lernrate 3e-5, Epoche 6 (`runs/g2/netze/l0.95_lr3e-5_e6.npz`, nicht eingetragen), gemessen wie zuvor: Rust, Tiefe 8, Stockfish 0.2 s/Zug, je 200 Partien, 9 Prozesse. Punkte von 200:
+
+| Stufe | v14 | ohne Netz | Generation 1 | Generation 2 | Generation 2: S / R / N |
+|---|---|---|---|---|---|
+| 1400 | 194.5 | 193.0 | 194.5 | 191.5 | 190 / 3 / 7 |
+| 1600 | 133.0 | 130.0 | 139.0 | 153.0 | 148 / 10 / 42 |
+| 1800 | 119.5 | 101.5 | 124.5 | 121.0 | 118 / 6 / 76 |
+| 2000 | 72.5 | 74.0 | 89.5 | 93.5 | 88 / 11 / 101 |
+| **Messlatte** | **1848 ± 15** | **1821 ± 15** | **1884 ± 15** | **1900 ± 15** | |
+
+Ergebnis: Generation 2 liegt **79 Elo über der Engine ohne Netz** (Standardfehler der Differenz rund 21, knapp vier Standardfehler) und 52 über v14 (gut zwei Standardfehler). Gegenüber Generation 1 sind es **+16 bei einem Standardfehler von rund 22**: kein gesicherter Fortschritt. Die Stufen zeigen kein einheitliches Bild (1600 und 2000 besser, 1400 und 1800 schlechter als Generation 1). Der direkte Vergleich (+150 und +106 gegen Generation 1) hat wieder stark überschätzt.
+
+Vorbehalt zur Messung: Der Rechner lief bis 09:28 auf Akku (Ladung von 95 % auf 37 %), danach am Netz; die Stufen 1400 und 1600 und der grössere Teil der Stufe 1800 fallen in die Zeit auf Akku. Der Stromsparmodus war aus. Die eigene Engine rechnet mit fester Tiefe, Stockfish mit festem Zeitbudget; ob Stockfish auf Akku weniger weit rechnet und die Zahl dadurch zu hoch ausfällt, ist nicht gemessen. Die Messungen von v14, ohne Netz und Generation 1 liefen am Netz.
+
 ### Offen
 
 - **Lizenz.** `shakmaty` steht unter GPL-3.0-or-later, das Projekt unter MIT. Das gebaute Programm `schach-engine` ist damit GPL-3.0; die Python-Seite spricht es nur als eigenen Prozess über UCI an. Vor einer Weitergabe des Programms klären.
