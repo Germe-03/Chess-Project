@@ -4,6 +4,7 @@ Material für die Präsentation des RL-Teils (v13 bis v15: Rust-Suche und Traini
 
 | Datei | Inhalt |
 |---|---|
+| `Schach-RL_FHNW-HS2026.pptx` | Folien, Zwischenstand 2026-12-08 12:22: 15 Folien mit Sprechernotizen und eingebetteten Videos. Davids Teil (v1 bis v11.1) ist noch zu knapp, Überarbeitung folgt |
 | `brag-kurz.mp4` | Opener, 21 s: "Von 1489 auf 1938" |
 | `brag-lang.mp4` | 75 s mit Erklärungen für Zuhörer ohne Fachwissen, am Schluss die ganze Partie v15 gegen Stockfish 1800 bis zum Matt |
 | `share-copy-*.txt` | Begleittext zu den Videos |
