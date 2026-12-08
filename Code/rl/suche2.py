@@ -18,8 +18,31 @@ nur um sie zu sortieren. Diese Suche spart an vier Stellen:
 Ohne Tabelle und Reduktionen liefert sie an der Wurzel exakt den Wert von
 search.py (tests/test_suche2.py). Grenzen: Die Tabelle kennt die Vorgeschichte
 nicht, mit der Wiederholungsregel kann ein Treffer daher eine Wiederholung
-übersehen; Tabellentreffer und Nullzug kürzen die Hauptvariante. Für TD-Leaf
-(braucht die volle Variante) ist diese Suche darum nicht gedacht.
+übersehen; Tabellentreffer kürzen die Hauptvariante auf einen Zug.
+
+Volle Hauptvariante für TD-Leaf (SearchOptions.volle_variante)
+--------------------------------------------------------------
+TD-Leaf braucht die Stellung am Ende der Hauptvariante, deren Bewertung den
+Suchwert bestimmt hat. Gekürzt wird die Variante nur an einer Stelle: wenn ein
+exakter Tabelleneintrag mit einem Wert innerhalb des Fensters (alpha, beta) die
+Rechnung ersetzt. Mit 'volle_variante' wird genau dieser Fall ausgerechnet statt
+abgelesen. Alle anderen Abkürzungen bleiben, denn sie liefern nur Schranken
+ausserhalb des Fensters und liegen damit nie auf der Hauptvariante: Tabellen-
+schranken, Nullzug und die reduzierte Vorabrechnung später Züge. Danach gilt
+wieder
+
+    Suchwert = (-gamma)^k * Gesamtbewertung(Blatt),   k = Länge der Variante
+
+(tests/test_suche2.py prüft das an Zufallsstellungen). Der Tabellenzug sortiert
+weiterhin, der Mehraufwand ist klein.
+
+Bewertungs-Cache über mehrere Züge (Bewertungscache)
+----------------------------------------------------
+Im Training rechnet dasselbe Netz eine ganze Partie lang; die Suchen zweier
+aufeinanderfolgender Züge überlappen stark. Wer schnellsuche() einen
+Bewertungscache mitgibt, bewertet jede Stellung der Partie nur einmal. Die
+Transpositionstabelle wird dagegen nie geteilt, sie hängt von der Suchtiefe und
+der Vorgeschichte ab.
 """
 from __future__ import annotations
 
@@ -49,6 +72,24 @@ _UNTERE = "UNTERE"
 _OBERE = "OBERE"
 
 
+class Bewertungscache:
+    """
+    Partieende und Gesamtbewertung je Stellung, gültig solange das Netz gleich
+    bleibt. Für eine Partie oder eine Folge von Suchen mit demselben Netz.
+    """
+
+    def __init__(self, grenze: int = 50_000):
+        self.terms: dict[_TranspositionKey, float | None] = {}
+        self.totals: dict[_TranspositionKey, float] = {}
+        self.grenze = grenze
+
+    def begrenzen(self) -> None:
+        """Vor einer Suche aufrufen: leert den Cache, wenn er zu gross geworden ist."""
+        if len(self.totals) > self.grenze or len(self.terms) > 2 * self.grenze:
+            self.terms.clear()
+            self.totals.clear()
+
+
 class _Zeitende(Exception):
     """Interne Ausnahme zum Abbrechen einer unvollständigen Iteration."""
 
@@ -62,10 +103,12 @@ class _Schnellsucher(_Searcher):
         options: SearchOptions,
         tt: bool,
         reduktionen: bool,
+        cache: Bewertungscache | None = None,
     ):
         super().__init__(net, gamma, quiescence_plies, options)
-        self.terms: dict[_TranspositionKey, float | None] = {}
-        self.totals: dict[_TranspositionKey, float] = {}
+        self.terms: dict[_TranspositionKey, float | None] = cache.terms if cache is not None else {}
+        self.totals: dict[_TranspositionKey, float] = cache.totals if cache is not None else {}
+        self.volle_variante = options.volle_variante
         self.use_tt = tt
         self.tt: dict[_TranspositionKey, _TTEntry] = {}
         self.reduktionen = reduktionen
@@ -106,53 +149,44 @@ class _Schnellsucher(_Searcher):
         """
         keys: list[_TranspositionKey] = []
         outcomes: list[float | None] = []
-        irreversible: list[bool] = []
+        repetitions = [False] * len(moves)
+        fehlend: dict[_TranspositionKey, tuple[np.ndarray, float | None]] = {}
+        terms, totals = self.terms, self.totals
+        shaped = self.net.shaped
+        repetition_draw = self.options.repetition_draw
 
-        for move in moves:
-            irreversible.append(board.is_irreversible(move))
+        # Jeder Zug wird genau einmal ausgeführt; Partieende, Merkmale, Φ und
+        # Wiederholung werden in derselben Stellung abgefragt.
+        for index, move in enumerate(moves):
+            irreversible = repetition_draw and board.is_irreversible(move)
             board.push(move)
             try:
                 key = self._key(board)
                 keys.append(key)
-                if key not in self.terms:
-                    self.terms[key] = terminal_value(board)
-                outcomes.append(self.terms[key])
+                if key not in terms:
+                    terms[key] = terminal_value(board)
+                outcome = terms[key]
+                outcomes.append(outcome)
+                if outcome is None:
+                    if key not in totals and key not in fehlend:
+                        x = features.board_to_features(board)
+                        fehlend[key] = (x, shaping.potential_open(board) if shaped else None)
+                    if repetition_draw and not irreversible:
+                        repetitions[index] = board.is_repetition(2)
             finally:
                 board.pop()
-
-        fehlend: dict[_TranspositionKey, tuple[np.ndarray, float | None]] = {}
-        for index, key in enumerate(keys):
-            if outcomes[index] is None and key not in self.totals and key not in fehlend:
-                board.push(moves[index])
-                try:
-                    x = features.board_to_features(board)
-                    potential = shaping.potential_open(board) if self.net.shaped else None
-                    fehlend[key] = (x, potential)
-                finally:
-                    board.pop()
 
         if fehlend:
             cache_keys = list(fehlend)
             values = self.net.value(np.stack([fehlend[key][0] for key in cache_keys]))
-            if self.net.shaped:
+            if shaped:
                 potentials = np.asarray(
                     [fehlend[key][1] for key in cache_keys], dtype=np.float32
                 )
                 values = values + potentials
             for key, value in zip(cache_keys, values):
-                self.totals[key] = float(value)
+                totals[key] = float(value)
             self.leaves += len(cache_keys)
-
-        repetitions = [False] * len(moves)
-        if self.options.repetition_draw:
-            for index, move in enumerate(moves):
-                if outcomes[index] is not None or irreversible[index]:
-                    continue
-                board.push(move)
-                try:
-                    repetitions[index] = board.is_repetition(2)
-                finally:
-                    board.pop()
 
         totals_array = np.asarray(
             [
@@ -310,7 +344,11 @@ class _Schnellsucher(_Searcher):
         if tt_entry is not None:
             tt_depth, tt_value, tt_kind, tt_move = tt_entry
             if ply > 0 and not root and tt_depth >= depth:
-                if tt_kind == _EXAKT:
+                # Ein exakter Wert innerhalb des Fensters kann auf der
+                # Hauptvariante liegen; für TD-Leaf wird er ausgerechnet.
+                if tt_kind == _EXAKT and (
+                    not self.volle_variante or tt_value <= alpha or tt_value >= beta
+                ):
                     return tt_value, [tt_move] if tt_move is not None else []
                 if tt_kind == _UNTERE and tt_value >= beta:
                     return tt_value, [tt_move] if tt_move is not None else []
@@ -528,6 +566,7 @@ def schnellsuche(
     zeit: float | None = None,
     tt: bool = True,
     reduktionen: bool = True,
+    cache: Bewertungscache | None = None,
 ) -> SearchResult:
     """Sucht iterativ vertieft und gibt das Ergebnis der letzten fertigen Runde zurück."""
     if depth < 1:
@@ -537,8 +576,10 @@ def schnellsuche(
     if not moves:
         return SearchResult(None, 0.0)
 
+    if cache is not None:
+        cache.begrenzen()
     searcher = _Schnellsucher(
-        net, gamma, quiescence_plies, options, tt, reduktionen
+        net, gamma, quiescence_plies, options, tt, reduktionen, cache
     )
     stack_length = len(board.move_stack)
     best_value, best_line = 0.0, []

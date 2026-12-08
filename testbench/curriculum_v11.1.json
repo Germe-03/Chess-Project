@@ -1,0 +1,1869 @@
+{
+ "beschreibung": "Fehlstellungen von v11.1 aus dem Prüfstand (2026-11-17T19:15), nach Motiv gruppiert. Startstellungen fürs Self-Play; Stockfish wählt nur aus, Lernziele kommen aus den eigenen Partien.",
+ "version": "v11.1",
+ "motive": {
+  "matt": 1,
+  "endspiel": 5,
+  "eingestellt": 23,
+  "schlagzug": 41,
+  "schach": 6,
+  "abwehr": 61,
+  "stellung": 69
+ },
+ "stellungen": [
+  {
+   "fen": "r6k/1p2bQ1p/p4p2/2q1p2B/Pn6/2N1P2P/1P3P1P/2KR4 w - - 1 20",
+   "motiv": "matt",
+   "klasse": "verpasst",
+   "verlust": 0.1745,
+   "partie": "v11.1-v10-4",
+   "halbzug": 39,
+   "gewicht": 4
+  },
+  {
+   "fen": "8/1k3p2/p4R2/2K5/5N1p/P4r2/8/6n1 b - - 0 43",
+   "motiv": "endspiel",
+   "klasse": "patzer",
+   "verlust": 0.2883,
+   "partie": "v10-v11.1-1",
+   "halbzug": 86,
+   "gewicht": 4
+  },
+  {
+   "fen": "8/8/p7/2KPk3/5p1p/P7/1P4P1/8 w - - 0 48",
+   "motiv": "endspiel",
+   "klasse": "patzer",
+   "verlust": 0.322,
+   "partie": "v11.1-v8-2",
+   "halbzug": 95,
+   "gewicht": 4
+  },
+  {
+   "fen": "8/8/p7/2KP4/P4k1p/5P2/1P6/8 w - - 1 50",
+   "motiv": "endspiel",
+   "klasse": "verpasst",
+   "verlust": 0.3696,
+   "partie": "v11.1-v8-2",
+   "halbzug": 99,
+   "gewicht": 4
+  },
+  {
+   "fen": "8/8/p2P4/P1K5/8/5k1p/1P6/8 w - - 0 52",
+   "motiv": "endspiel",
+   "klasse": "verpasst",
+   "verlust": 0.8162,
+   "partie": "v11.1-v8-2",
+   "halbzug": 103,
+   "gewicht": 4
+  },
+  {
+   "fen": "8/8/3k4/R4p2/p2Kp3/8/6rP/8 w - - 0 61",
+   "motiv": "endspiel",
+   "klasse": "patzer",
+   "verlust": 0.3302,
+   "partie": "v11.1-v9-3",
+   "halbzug": 121,
+   "gewicht": 4
+  },
+  {
+   "fen": "r1b1k1nr/ppppqppp/2n5/2b5/2BPP3/5N2/PP3PPP/RNBQK2R b KQkq - 0 6",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.2707,
+   "partie": "v10-v11.1-1",
+   "halbzug": 12,
+   "gewicht": 3
+  },
+  {
+   "fen": "r1bq1bnr/pppk4/2n1ppQp/1B1pP3/3P4/2N1B3/PPP2PPP/R3K1NR w KQ - 1 10",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1552,
+   "partie": "v11.1-v1-3",
+   "halbzug": 19,
+   "gewicht": 3
+  },
+  {
+   "fen": "rn2k2r/pp1q1ppp/3b1n2/1NpPp3/5Pb1/1Q2P1P1/PP1P3P/R1B1KBNR w KQkq - 3 9",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1627,
+   "partie": "v11.1-v11-5",
+   "halbzug": 17,
+   "gewicht": 3
+  },
+  {
+   "fen": "rn2k2r/1pq1bppp/p4n2/3P2B1/3P4/PQ4PP/1P2N1B1/R3K2R w KQkq - 1 20",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1038,
+   "partie": "v11.1-v11-5",
+   "halbzug": 39,
+   "gewicht": 3
+  },
+  {
+   "fen": "r3kb1r/1p1n1ppp/p2p1n2/qN2p3/4P3/2N1B3/PPP2PPP/R2QK2R w KQkq - 0 10",
+   "motiv": "eingestellt",
+   "klasse": "verpasst",
+   "verlust": 0.2108,
+   "partie": "v11.1-v2-2",
+   "halbzug": 19,
+   "gewicht": 3
+  },
+  {
+   "fen": "N2k1b1r/1p3ppp/p4n2/2nqp3/1B6/5P2/2P3PP/1R1QK2R w K - 0 18",
+   "motiv": "eingestellt",
+   "klasse": "verpasst",
+   "verlust": 0.2211,
+   "partie": "v11.1-v2-2",
+   "halbzug": 35,
+   "gewicht": 3
+  },
+  {
+   "fen": "rn2kb1r/1b2qp2/2p1pp1p/8/p2PN3/1Q2P3/PP3PPP/2KR1BNR w kq - 0 12",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.4755,
+   "partie": "v11.1-v3-4",
+   "halbzug": 23,
+   "gewicht": 3
+  },
+  {
+   "fen": "r1b1k2r/p1ppqppp/2n2n2/1Bb3B1/3pP3/2P2N2/PP3PPP/RN1QK2R w KQkq - 1 8",
+   "motiv": "eingestellt",
+   "klasse": "verpasst",
+   "verlust": 0.1642,
+   "partie": "v11.1-v8-1",
+   "halbzug": 15,
+   "gewicht": 3
+  },
+  {
+   "fen": "r3k2r/bbp1qppp/p1p2n2/4P1B1/Q2P4/5N2/PP3PPP/RN2K2R w KQkq - 1 12",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1576,
+   "partie": "v11.1-v8-1",
+   "halbzug": 23,
+   "gewicht": 3
+  },
+  {
+   "fen": "2brk2r/b1p2ppp/p1P1qn2/4P1B1/Q7/N4N2/PP3PPP/R3K2R w KQk - 3 15",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.3345,
+   "partie": "v11.1-v8-1",
+   "halbzug": 29,
+   "gewicht": 3
+  },
+  {
+   "fen": "2r1k2r/3n1ppp/p7/1p2p3/4P2P/1N3P2/PPP1K1P1/2R1R3 w - - 4 27",
+   "motiv": "eingestellt",
+   "klasse": "verpasst",
+   "verlust": 0.1948,
+   "partie": "v11.1-v8-2",
+   "halbzug": 53,
+   "gewicht": 3
+  },
+  {
+   "fen": "3rk3/bp2r2p/p1nqb1p1/3B4/2Q1PP2/P3P3/1PKB3P/4R1NR w - - 1 24",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.2531,
+   "partie": "v11.1-v8-5",
+   "halbzug": 47,
+   "gewicht": 3
+  },
+  {
+   "fen": "r1b1k2r/1p2qpp1/pbp2n2/3p2Bp/4P3/P1NQ1P2/BP3P1P/3RK2R w Kkq - 0 15",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1538,
+   "partie": "v11.1-v9-1",
+   "halbzug": 29,
+   "gewicht": 3
+  },
+  {
+   "fen": "8/1p6/p3pk2/1r3p2/2b2R2/P1R2N2/1nK3PP/8 w - - 2 39",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.2875,
+   "partie": "v11.1-v9-3",
+   "halbzug": 77,
+   "gewicht": 3
+  },
+  {
+   "fen": "8/1p5R/3k4/p4p2/Prb1p3/2R5/1nK3PP/4N3 w - - 2 45",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.2485,
+   "partie": "v11.1-v9-3",
+   "halbzug": 89,
+   "gewicht": 3
+  },
+  {
+   "fen": "rn1qkb1r/ppp2ppp/5n2/3p4/Q1P1p1b1/2N1PNP1/PP1P1P1P/R1B1KB1R b KQkq - 2 6",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1456,
+   "partie": "v4-v11.1-5",
+   "halbzug": 12,
+   "gewicht": 3
+  },
+  {
+   "fen": "3rk2r/1p1bbppp/p3p3/PNq5/1RB5/1P2PN2/4QPPP/5RK1 b k - 0 17",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.2385,
+   "partie": "v5-v11.1-4",
+   "halbzug": 34,
+   "gewicht": 3
+  },
+  {
+   "fen": "r2qk2r/ppp2ppp/2np1n2/2b1p3/1PB1P1b1/P1N2N2/2PPQPPP/R1B1K2R b KQkq - 0 7",
+   "motiv": "eingestellt",
+   "klasse": "verpasst",
+   "verlust": 0.1306,
+   "partie": "v8-v11.1-1",
+   "halbzug": 14,
+   "gewicht": 3
+  },
+  {
+   "fen": "r3k2r/ppq2p1p/1bp2np1/3Pp3/1P1n4/P1NQ1P2/BBPP1P1P/3RK1R1 b kq - 0 14",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1094,
+   "partie": "v8-v11.1-1",
+   "halbzug": 28,
+   "gewicht": 3
+  },
+  {
+   "fen": "1rb1k1nr/ppp1qppp/3p4/2b1P3/1P2Q3/P1P5/B1P2PPP/R1B1K2R b KQk - 0 12",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1739,
+   "partie": "v9-v11.1-1",
+   "halbzug": 24,
+   "gewicht": 3
+  },
+  {
+   "fen": "1r2k2r/Qpp3pp/3pp3/4q3/1P2n3/P1P5/2P2PPP/R3K2R b KQk - 0 18",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1807,
+   "partie": "v9-v11.1-1",
+   "halbzug": 36,
+   "gewicht": 3
+  },
+  {
+   "fen": "1r2k2r/Qpp3pp/3pp3/8/1P2q3/P1P3n1/2PK1PPP/R6R b k - 6 21",
+   "motiv": "eingestellt",
+   "klasse": "patzer",
+   "verlust": 0.3353,
+   "partie": "v9-v11.1-1",
+   "halbzug": 42,
+   "gewicht": 3
+  },
+  {
+   "fen": "1r5r/Qpp1k1pp/3pp3/8/1P6/P1P3P1/2P1qPP1/R1K4R b - - 0 23",
+   "motiv": "eingestellt",
+   "klasse": "fehler",
+   "verlust": 0.1436,
+   "partie": "v9-v11.1-1",
+   "halbzug": 46,
+   "gewicht": 3
+  },
+  {
+   "fen": "r1b1k1nr/ppp1Qppp/2P5/2b5/2B5/1P3p2/P1PP1PPP/RNB1K2R b KQkq - 0 8",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.1552,
+   "partie": "v1-v11.1-1",
+   "halbzug": 16,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnbqkb1r/pp3ppp/2p2n2/3Pp3/3P4/2N3P1/PP2PP1P/R1BQKBNR b KQkq - 0 5",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.1081,
+   "partie": "v10-v11.1-5",
+   "halbzug": 10,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnbqk2r/pp3ppp/2p2n2/3PP3/8/2P3P1/P3PP1P/R1BQKBNR b KQkq - 0 7",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.128,
+   "partie": "v10-v11.1-5",
+   "halbzug": 14,
+   "gewicht": 2
+  },
+  {
+   "fen": "r3k2r/3n1p1p/p1b1pqp1/1pp5/3P4/P1P1PNQ1/4BPPP/2KR3R b kq - 2 15",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1778,
+   "partie": "v11-v11.1-4",
+   "halbzug": 30,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnbqk2r/pp3ppp/2p5/3PP3/3Qn3/2P3P1/P3PP1P/R1B1KBNR b KQkq - 2 8",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1196,
+   "partie": "v11-v11.1-5",
+   "halbzug": 16,
+   "gewicht": 2
+  },
+  {
+   "fen": "r1b1k2r/p1pp2pp/1pn5/2bBP1p1/3p2q1/2P2NP1/PP3P1P/RN1QK2R w KQkq - 1 11",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.2171,
+   "partie": "v11.1-v1-1",
+   "halbzug": 21,
+   "gewicht": 2
+  },
+  {
+   "fen": "q3kb1r/4ppp1/p2pbn1p/6B1/3QP3/5P2/PPP3PP/RN2K2R w KQk - 0 12",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1095,
+   "partie": "v11.1-v1-2",
+   "halbzug": 23,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnbqkb1r/p1p2p2/1p2pp1p/3p4/2PP4/2N1P3/PP3PPP/R2QKBNR w KQkq - 0 7",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.1231,
+   "partie": "v11.1-v1-4",
+   "halbzug": 13,
+   "gewicht": 2
+  },
+  {
+   "fen": "1nb5/rpkq1prp/p2bpp2/2pP4/2P1Q3/P1N2N2/1P1RBPPP/3K2R1 w - - 8 20",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.3093,
+   "partie": "v11.1-v10-3",
+   "halbzug": 39,
+   "gewicht": 2
+  },
+  {
+   "fen": "1nb5/rpk1q1rp/p2bpp1Q/2pP1p2/2P5/P1N2N2/1PR1BPPP/3K2R1 w - - 0 23",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.1997,
+   "partie": "v11.1-v10-3",
+   "halbzug": 45,
+   "gewicht": 2
+  },
+  {
+   "fen": "1n6/rpkbq1rp/p2bpp2/2pP1p2/2P5/P1N2N1Q/1PR1BPPP/3K2R1 w - - 2 24",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.1262,
+   "partie": "v11.1-v10-3",
+   "halbzug": 47,
+   "gewicht": 2
+  },
+  {
+   "fen": "4r3/1p3rk1/p7/2RR1p2/2P2P2/5K2/2P3P1/8 w - - 1 61",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.3013,
+   "partie": "v11.1-v11-2",
+   "halbzug": 121,
+   "gewicht": 2
+  },
+  {
+   "fen": "1r2kb1r/1ppbqpp1/p1n1pn1p/6B1/3PN3/P1P4N/1PQ1BPPP/2KR3R w k - 0 13",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.2118,
+   "partie": "v11.1-v11-3",
+   "halbzug": 25,
+   "gewicht": 2
+  },
+  {
+   "fen": "2r1k2r/1p1bq1b1/p3pp2/4n1Np/3PQP2/P1P5/1P2B1PP/2KR3R w k - 0 20",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.2765,
+   "partie": "v11.1-v11-3",
+   "halbzug": 39,
+   "gewicht": 2
+  },
+  {
+   "fen": "2r1k2r/1Q1bq1b1/4p3/p3P1pp/5P2/P1P5/1P2B1PP/2KR3R w k - 0 22",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.2705,
+   "partie": "v11.1-v11-3",
+   "halbzug": 43,
+   "gewicht": 2
+  },
+  {
+   "fen": "rn2k2r/ppbq1ppp/5n2/1N1P4/3P2b1/1Q4P1/PP5P/R1B1KBNR w KQkq - 1 12",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1263,
+   "partie": "v11.1-v11-5",
+   "halbzug": 23,
+   "gewicht": 2
+  },
+  {
+   "fen": "N2k1b1r/1p1n1ppp/p2p1n2/4p3/4P3/8/q1PB1PPP/1R1QK2R w K - 0 15",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.3348,
+   "partie": "v11.1-v2-2",
+   "halbzug": 29,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnb1kb1r/ppp1qppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.1019,
+   "partie": "v11.1-v2-4",
+   "halbzug": 9,
+   "gewicht": 2
+  },
+  {
+   "fen": "Qn2k2r/p1q2ppp/2p2n2/3Pp3/1b2P1b1/2N3P1/PP1P1P1P/R1B1KBNR w KQk - 1 9",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1184,
+   "partie": "v11.1-v2-5",
+   "halbzug": 17,
+   "gewicht": 2
+  },
+  {
+   "fen": "r1bq1rk1/ppp2p2/2nbpp1p/7Q/2pP4/P1N1P3/1P2NPPP/3RKB1R w K - 3 11",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.2728,
+   "partie": "v11.1-v5-4",
+   "halbzug": 21,
+   "gewicht": 2
+  },
+  {
+   "fen": "r3k2r/4bppp/ppqp1n2/2n1p3/4P2P/1NNQBP2/PPP1K1P1/1R2R3 w kq - 1 16",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1239,
+   "partie": "v11.1-v8-2",
+   "halbzug": 31,
+   "gewicht": 2
+  },
+  {
+   "fen": "3rk2r/1bp2p2/p7/2pp1pp1/3P4/P1N1PPP1/1P5P/2KR3R w k - 0 18",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1089,
+   "partie": "v11.1-v8-4",
+   "halbzug": 35,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnbqkb1r/pp3ppp/2p2n2/3Pp3/8/2N3P1/PP1PPP1P/R1BQKBNR w KQkq - 0 5",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1272,
+   "partie": "v11.1-v8-5",
+   "halbzug": 9,
+   "gewicht": 2
+  },
+  {
+   "fen": "r1b1k2r/ppppqppp/5n2/2b3B1/2BnP3/2N2N2/PP2QPPP/R3K2R w KQkq - 3 9",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.3409,
+   "partie": "v11.1-v9-1",
+   "halbzug": 17,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnbqkb1r/pp3ppp/4pn2/2pp2B1/3PP3/2N5/PPP2PPP/R2QKBNR w KQkq - 0 5",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1241,
+   "partie": "v11.1-v9-3",
+   "halbzug": 9,
+   "gewicht": 2
+  },
+  {
+   "fen": "r1b1kb1r/1p1n1pp1/p3p2p/4q3/3Qp3/2P1BP2/PP2B1PP/R3K1NR w KQkq - 0 13",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.3929,
+   "partie": "v11.1-v9-3",
+   "halbzug": 25,
+   "gewicht": 2
+  },
+  {
+   "fen": "n2rk3/1p2br2/p3ppB1/7p/2PB4/Pb3N2/1P4PP/2K1R2R w - - 4 28",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1214,
+   "partie": "v11.1-v9-3",
+   "halbzug": 55,
+   "gewicht": 2
+  },
+  {
+   "fen": "8/1p3k2/p3pp2/1r6/2b1R3/P1R2N2/1n1K2PP/8 w - - 2 37",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.2,
+   "partie": "v11.1-v9-3",
+   "halbzug": 73,
+   "gewicht": 2
+  },
+  {
+   "fen": "8/1p2k3/8/p3pp2/Prb2R2/2R5/1nK3PP/4N3 w - - 0 43",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1351,
+   "partie": "v11.1-v9-3",
+   "halbzug": 85,
+   "gewicht": 2
+  },
+  {
+   "fen": "rn2k2r/1q4pp/5p2/1p1b4/8/1QP1P3/4BPPP/3RK2R w Kkq - 0 20",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1642,
+   "partie": "v11.1-v9-4",
+   "halbzug": 39,
+   "gewicht": 2
+  },
+  {
+   "fen": "1n5r/5kpp/5p2/1B6/1p6/2P1P3/2r2PPP/1R2K2R w K - 4 26",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.2871,
+   "partie": "v11.1-v9-4",
+   "halbzug": 51,
+   "gewicht": 2
+  },
+  {
+   "fen": "rnb1kb1r/1p3ppp/p2q1n2/3pp3/8/1QN1P1P1/PP1P1PBP/R1B1K1NR w KQkq - 0 8",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1167,
+   "partie": "v11.1-v9-5",
+   "halbzug": 15,
+   "gewicht": 2
+  },
+  {
+   "fen": "r2r4/1pkbb1pp/p1nqBn2/4p3/7P/PQN1PPP1/1P1P3R/R1B1K1N1 w Q - 7 17",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1421,
+   "partie": "v11.1-v9-5",
+   "halbzug": 33,
+   "gewicht": 2
+  },
+  {
+   "fen": "rn1qkb1r/ppp2ppp/4bn2/4p3/2P1p3/2N3PB/PP1PQP1P/R1B1K1NR b KQkq - 3 6",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1389,
+   "partie": "v2-v11.1-5",
+   "halbzug": 12,
+   "gewicht": 2
+  },
+  {
+   "fen": "r3k2r/ppp2ppp/4b3/4P3/2p1PBP1/8/PP3PP1/RN3K2 b kq - 0 14",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1111,
+   "partie": "v3-v11.1-1",
+   "halbzug": 28,
+   "gewicht": 2
+  },
+  {
+   "fen": "rn2kb1r/ppp2ppp/4pnq1/6B1/4NPP1/8/PPP1QK1P/3R2NR b kq - 0 12",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.4437,
+   "partie": "v3-v11.1-3",
+   "halbzug": 24,
+   "gewicht": 2
+  },
+  {
+   "fen": "3rk2r/1p2bppp/p3p3/P7/7P/P2nP3/B1R2P2/2B2R1K b k - 0 26",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.2514,
+   "partie": "v4-v11.1-4",
+   "halbzug": 52,
+   "gewicht": 2
+  },
+  {
+   "fen": "3rk1r1/1p2bp1p/p7/P5P1/5P2/P2n4/B1R5/2B2RK1 b - - 0 30",
+   "motiv": "schlagzug",
+   "klasse": "fehler",
+   "verlust": 0.1121,
+   "partie": "v4-v11.1-4",
+   "halbzug": 60,
+   "gewicht": 2
+  },
+  {
+   "fen": "rn2k2r/p1pb1p1p/2q1pp2/1B6/3Pp3/P1P2P2/2P1Q1PP/3RK1NR b Kkq - 0 12",
+   "motiv": "schlagzug",
+   "klasse": "verpasst",
+   "verlust": 0.2691,
+   "partie": "v5-v11.1-3",
+   "halbzug": 24,
+   "gewicht": 2
+  },
+  {
+   "fen": "3rk2r/1p1bbppp/4p3/PRq5/2B5/1P2PN2/4QPPP/5RK1 b k - 0 18",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.288,
+   "partie": "v5-v11.1-4",
+   "halbzug": 36,
+   "gewicht": 2
+  },
+  {
+   "fen": "r2k4/3b3p/4ppN1/p1R5/2n5/P7/4K1PP/6R1 b - - 0 34",
+   "motiv": "schlagzug",
+   "klasse": "patzer",
+   "verlust": 0.4798,
+   "partie": "v9-v11.1-3",
+   "halbzug": 68,
+   "gewicht": 2
+  },
+  {
+   "fen": "2kr3B/5p2/pp2b3/2p4p/8/P5RP/1P4P1/RNK1n3 b - - 2 27",
+   "motiv": "schach",
+   "klasse": "patzer",
+   "verlust": 0.2855,
+   "partie": "v10-v11.1-1",
+   "halbzug": 54,
+   "gewicht": 4
+  },
+  {
+   "fen": "rn1qkb1r/1pp2ppp/p1b1p3/4P3/2PPp3/4B1Q1/PP3PPP/R3KBNR b KQkq - 0 9",
+   "motiv": "schach",
+   "klasse": "fehler",
+   "verlust": 0.1141,
+   "partie": "v10-v11.1-3",
+   "halbzug": 18,
+   "gewicht": 4
+  },
+  {
+   "fen": "rn2k2r/1ppq1ppp/p1b1p3/4P3/1bPPp3/4B1QN/PP3PPP/R2K1B1R b kq - 4 11",
+   "motiv": "schach",
+   "klasse": "fehler",
+   "verlust": 0.1361,
+   "partie": "v10-v11.1-3",
+   "halbzug": 22,
+   "gewicht": 4
+  },
+  {
+   "fen": "rn2k2r/1pbq1ppp/p4n2/1N1P4/3P2b1/1Q4P1/PP1B3P/R3KBNR w KQkq - 0 13",
+   "motiv": "schach",
+   "klasse": "patzer",
+   "verlust": 0.2212,
+   "partie": "v11.1-v11-5",
+   "halbzug": 25,
+   "gewicht": 4
+  },
+  {
+   "fen": "3r1k2/pp3p1B/5b2/8/1p6/2P2b2/PB1P1P1P/R3K3 b - - 3 23",
+   "motiv": "schach",
+   "klasse": "verpasst",
+   "verlust": 0.2072,
+   "partie": "v5-v11.1-1",
+   "halbzug": 46,
+   "gewicht": 4
+  },
+  {
+   "fen": "8/6p1/2Qppk2/2p5/1P6/P1q3P1/K4PP1/8 b - - 1 30",
+   "motiv": "schach",
+   "klasse": "patzer",
+   "verlust": 0.3009,
+   "partie": "v9-v11.1-1",
+   "halbzug": 60,
+   "gewicht": 4
+  },
+  {
+   "fen": "2kr2nr/p1p2ppp/5b2/8/2B5/1PN2bR1/P1PP1P1P/R1B1K3 b Q - 5 13",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1058,
+   "partie": "v1-v11.1-1",
+   "halbzug": 26,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k1nr/p1pp1ppp/1pn2b2/4P3/8/3B1N2/PP3PPP/RNBK3R b kq - 0 12",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2407,
+   "partie": "v10-v11.1-1",
+   "halbzug": 24,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k1nr/p1p2ppp/1p1p4/4b3/5Pb1/3B4/PPK3PP/RNB1R3 b kq - 2 16",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2779,
+   "partie": "v10-v11.1-1",
+   "halbzug": 32,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/p1p2ppp/1p1p1n2/4b3/5Pb1/3B4/PPKB2PP/RN2R3 b kq - 4 17",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1982,
+   "partie": "v10-v11.1-1",
+   "halbzug": 34,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/p4ppp/1p1p1n2/2p1b3/5Pb1/P2B4/1PKB2PP/RN2R3 b kq - 0 18",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.167,
+   "partie": "v10-v11.1-1",
+   "halbzug": 36,
+   "gewicht": 1
+  },
+  {
+   "fen": "2k4r/5p2/pp6/2p4n/6Pp/P1N5/1PK3P1/R7 b - - 0 33",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1427,
+   "partie": "v10-v11.1-1",
+   "halbzug": 66,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/1ppq1p1p/p3p1p1/4P3/bbPPp3/1P2BPQN/P5PP/R2K1B1R b kq - 0 13",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.3532,
+   "partie": "v10-v11.1-3",
+   "halbzug": 26,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1k2r/pp2b1pp/2p1pp2/7q/3PP1P1/P1PQ1N2/1B3P1P/R3KB1R b KQkq - 0 11",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1404,
+   "partie": "v10-v11.1-4",
+   "halbzug": 22,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1k2r/pp2b1pp/2p1pp2/8/3PP1q1/P1PQ1N2/1B3P1P/R3KBR1 b Qkq - 1 12",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1057,
+   "partie": "v10-v11.1-4",
+   "halbzug": 24,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/1pq1b1Rp/4bp2/1Qn1p3/p1PpP3/P4N2/3BKPBP/3R4 b kq - 9 25",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.4071,
+   "partie": "v10-v11.1-4",
+   "halbzug": 50,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bq2nr/pppp1kpp/8/2b1N3/3nP3/8/PPP2PPP/RNBQK2R b KQ - 0 6",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.6348,
+   "partie": "v11-v11.1-1",
+   "halbzug": 12,
+   "gewicht": 1
+  },
+  {
+   "fen": "2k1r2b/2p2p1p/p1nr1p2/1p1p1b2/3P4/P1PN1N2/1P2BPPP/1R1KR3 b - - 11 17",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1017,
+   "partie": "v11-v11.1-3",
+   "halbzug": 34,
+   "gewicht": 1
+  },
+  {
+   "fen": "2k3rb/2p2p1p/p1nrbp2/1p1p4/3P3N/P1PN4/1P2BPPP/2RKR3 b - - 15 19",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1534,
+   "partie": "v11-v11.1-3",
+   "halbzug": 38,
+   "gewicht": 1
+  },
+  {
+   "fen": "2k4b/2p2prp/p1nrbp2/1p1p4/3P1P1N/P1PN4/1PR1B1PP/3KR3 b - - 2 21",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.131,
+   "partie": "v11-v11.1-3",
+   "halbzug": 42,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/pp3ppp/2n1b3/1B2P3/n7/2p1PPP1/P6P/B2RK1NR b Kkq - 1 16",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1199,
+   "partie": "v11-v11.1-5",
+   "halbzug": 32,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bqk1nr/p1pp2pp/1pn2p2/2b3B1/2BpP3/2P2N2/PP3PPP/RN1QK2R w KQkq - 0 7",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2417,
+   "partie": "v11.1-v1-1",
+   "halbzug": 13,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/1ppq1p1p/p1n1pp2/8/1bPPN3/3Q1N2/PP2BPPP/R3K2R w KQkq - 5 11",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1389,
+   "partie": "v11.1-v10-3",
+   "halbzug": 21,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb2rk1/ppq1bppp/4pn2/2P3B1/2B5/1QN1P3/PP3PPP/R3K1NR w KQ - 1 9",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1309,
+   "partie": "v11.1-v10-4",
+   "halbzug": 17,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rbn2nr/ppppkppp/1b6/1P2P1q1/2Bp3N/P1P5/1B2QPPP/RN2K2R w KQ - 3 13",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1498,
+   "partie": "v11.1-v11-1",
+   "halbzug": 25,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2kb1r/1pq2ppp/p3pn2/3p4/5P2/PNN1B3/1PPQ2PP/R3K2R w KQkq - 0 15",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1219,
+   "partie": "v11.1-v11-2",
+   "halbzug": 29,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/1pq2ppp/p1nbp3/3p4/5P2/PNNQB3/1PP3Pn/2KR1R2 w kq - 0 19",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.147,
+   "partie": "v11.1-v11-2",
+   "halbzug": 37,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/1pq1bppp/p1n1p3/3p4/5P2/PNN1QR2/1PP3P1/2KR4 w kq - 1 22",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1703,
+   "partie": "v11.1-v11-2",
+   "halbzug": 43,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/1p3p2/p1n1p1pp/3p2N1/3q1P1R/P5Q1/1PP3P1/2K4R w kq - 8 34",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1603,
+   "partie": "v11.1-v11-2",
+   "halbzug": 67,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/1p3p2/p3p1pp/n2p2N1/3q1P1R/PQ6/1PP3P1/2K4R w kq - 10 35",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1286,
+   "partie": "v11.1-v11-2",
+   "halbzug": 69,
+   "gewicht": 1
+  },
+  {
+   "fen": "1r2kb1r/1ppbqppp/p1n1pn2/6B1/3PN3/1QP4N/PP3PPP/2KR1B1R w k - 0 10",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1231,
+   "partie": "v11.1-v11-3",
+   "halbzug": 19,
+   "gewicht": 1
+  },
+  {
+   "fen": "2r1k2r/1pBbqpb1/p1n1p2p/6p1/3PQ3/P1P4N/1P2BPPP/2KR3R w k - 1 17",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2765,
+   "partie": "v11.1-v11-3",
+   "halbzug": 33,
+   "gewicht": 1
+  },
+  {
+   "fen": "2r1k2r/1p1bq1b1/p1n1pp1p/4B1p1/3PQ3/P1P4N/1P2BPPP/2KR3R w k - 0 18",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1591,
+   "partie": "v11.1-v11-3",
+   "halbzug": 35,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bn1rk1/p2pqp1p/5np1/1BPP2B1/2P1p3/5N2/PP3PPP/R2QK2R w KQ - 0 13",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.107,
+   "partie": "v11.1-v4-1",
+   "halbzug": 25,
+   "gewicht": 1
+  },
+  {
+   "fen": "r7/5pk1/PR3p1p/4pP2/8/5P2/6PP/rN2K2R w K - 1 30",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.3784,
+   "partie": "v11.1-v5-2",
+   "halbzug": 59,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/r4pk1/P1R2p1p/4pP2/6P1/5P2/r6P/1N2K2R w K - 5 33",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1329,
+   "partie": "v11.1-v5-2",
+   "halbzug": 65,
+   "gewicht": 1
+  },
+  {
+   "fen": "4kr2/5p1p/p7/1pr3p1/4PR1P/P1P5/1P2K1P1/3R4 w - - 0 34",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1282,
+   "partie": "v11.1-v8-2",
+   "halbzug": 67,
+   "gewicht": 1
+  },
+  {
+   "fen": "4k1r1/5p1p/p7/1pr3P1/4PR2/P1P5/1P2K1P1/3R4 w - - 1 35",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1144,
+   "partie": "v11.1-v8-2",
+   "halbzug": 69,
+   "gewicht": 1
+  },
+  {
+   "fen": "2b2q1r/4bp1p/p1k1pQ2/2P2p2/8/6P1/1P3P1P/R3K1NR w KQ - 1 25",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1648,
+   "partie": "v11.1-v8-3",
+   "halbzug": 49,
+   "gewicht": 1
+  },
+  {
+   "fen": "2b4r/5pqp/p1k1p3/2b2p2/2Q5/6P1/1P3P1P/R3K1NR w KQ - 2 27",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1784,
+   "partie": "v11.1-v8-3",
+   "halbzug": 53,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/2p2p2/p1p4p/3p1pqQ/3P4/2N1P3/PP3PPP/2KR3R w kq - 2 14",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1186,
+   "partie": "v11.1-v8-4",
+   "halbzug": 27,
+   "gewicht": 1
+  },
+  {
+   "fen": "3r3r/1b1k1p2/p7/2pp1pp1/3P4/P1N2PP1/1P5P/3KR2R w - - 0 21",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1795,
+   "partie": "v11.1-v8-4",
+   "halbzug": 41,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/ppppqppp/2n2n2/2b3B1/2B1P3/2N2N2/PP3PPP/R2QK2R w KQkq - 1 8",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1174,
+   "partie": "v11.1-v9-1",
+   "halbzug": 15,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/1p2k3/4p3/p4p2/Prb4R/2R5/1nK3PP/4N3 w - - 2 42",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1051,
+   "partie": "v11.1-v9-3",
+   "halbzug": 83,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b2b1r/1p2kBpp/p1nq1n2/4p3/8/1QN1P1P1/PP1P1P1P/R1B1K1NR w KQ - 1 10",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1323,
+   "partie": "v11.1-v9-5",
+   "halbzug": 19,
+   "gewicht": 1
+  },
+  {
+   "fen": "r2rb3/1pk1b1pp/p1nq1n2/3Bp3/7P/PQN1PPP1/1P1P3R/R1B1K1N1 w Q - 5 16",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1075,
+   "partie": "v11.1-v9-5",
+   "halbzug": 31,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bqk2r/pppp1ppp/5n2/4p3/2BbP3/2P5/PP2QPPP/RNB1K2R b KQkq - 0 7",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2089,
+   "partie": "v2-v11.1-1",
+   "halbzug": 14,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bqk2r/ppp2ppp/8/4P3/2p1PBn1/8/PP2QPPP/RN2K2R b KQkq - 2 10",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.3048,
+   "partie": "v2-v11.1-1",
+   "halbzug": 20,
+   "gewicht": 1
+  },
+  {
+   "fen": "r2qk2r/ppp2ppp/4b3/4P3/2p1PBn1/8/PP1NQPPP/R3K2R b KQkq - 4 11",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.142,
+   "partie": "v2-v11.1-1",
+   "halbzug": 22,
+   "gewicht": 1
+  },
+  {
+   "fen": "r2qk2r/p1p2ppp/4b3/1p2P3/2p1PBn1/7P/PP1NQPP1/R3K2R b KQkq - 0 12",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1387,
+   "partie": "v2-v11.1-1",
+   "halbzug": 24,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1kb1r/ppp2ppp/4pn2/6B1/3qp3/2N5/PPP1QPPP/3RKBNR b Kkq - 1 6",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1894,
+   "partie": "v2-v11.1-3",
+   "halbzug": 12,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqk2r/ppp2ppp/4pn2/8/1bpP4/2N1PN2/PP2QPPP/R1B1KB1R b KQkq - 3 6",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1099,
+   "partie": "v2-v11.1-4",
+   "halbzug": 12,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqkb1r/ppp2ppp/5n2/4p3/2P1p3/2N3P1/PP1PQP1P/R1B1KBNR b KQkq - 1 5",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1323,
+   "partie": "v2-v11.1-5",
+   "halbzug": 10,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1kb1r/ppp2ppp/4pn2/5qB1/4pPP1/2N5/PPP1Q2P/3RKBNR b Kkq - 0 8",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1571,
+   "partie": "v3-v11.1-3",
+   "halbzug": 16,
+   "gewicht": 1
+  },
+  {
+   "fen": "3r4/1p2bk1p/p5r1/P4PP1/8/P2n4/2R5/2B2RK1 b - - 0 32",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.3612,
+   "partie": "v4-v11.1-4",
+   "halbzug": 64,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqkb1r/ppp2ppp/5n2/3pp3/2P5/2N2NP1/PP1PPP1P/R1BQKB1R b KQkq - 1 4",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.111,
+   "partie": "v4-v11.1-5",
+   "halbzug": 8,
+   "gewicht": 1
+  },
+  {
+   "fen": "3r1k2/pp3p1B/5b2/2p5/1P6/2P2b2/P2P1P1P/R1B1K3 b Q - 2 20",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.227,
+   "partie": "v5-v11.1-1",
+   "halbzug": 40,
+   "gewicht": 1
+  },
+  {
+   "fen": "4rk2/pp3p1B/5b2/8/1p6/2P2b2/PB1P1P1P/R4K2 b - - 1 22",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.1864,
+   "partie": "v5-v11.1-1",
+   "halbzug": 44,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/pp2kp2/5b2/8/1p1P4/2P2b2/PBB2P1r/1R2K3 b - - 0 26",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2956,
+   "partie": "v5-v11.1-1",
+   "halbzug": 52,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/p5pp/3K4/5p2/4p3/8/PP3PnP/2R3R1 b kq - 1 23",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1501,
+   "partie": "v6-v11.1-2",
+   "halbzug": 46,
+   "gewicht": 1
+  },
+  {
+   "fen": "4rr2/pp1k3p/1b3np1/3p2N1/1P1p4/P2K1P2/B2P1P1P/3R2R1 b - - 4 22",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.3015,
+   "partie": "v8-v11.1-1",
+   "halbzug": 44,
+   "gewicht": 1
+  },
+  {
+   "fen": "4k2r/pp3p1p/3R1p2/4p3/1n6/4B3/P1r2PPP/4K2R b Kk - 0 19",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1419,
+   "partie": "v8-v11.1-2",
+   "halbzug": 38,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqkb1r/ppp2ppp/8/3n4/2Pp4/5NP1/PP2PP1P/R1BQKB1R b KQkq - 1 6",
+   "motiv": "abwehr",
+   "klasse": "verpasst",
+   "verlust": 0.3429,
+   "partie": "v8-v11.1-5",
+   "halbzug": 12,
+   "gewicht": 1
+  },
+  {
+   "fen": "4k3/5pp1/p5n1/2r4P/R2p1r2/8/8/3BK2R b K - 0 28",
+   "motiv": "abwehr",
+   "klasse": "patzer",
+   "verlust": 0.2969,
+   "partie": "v8-v11.1-5",
+   "halbzug": 56,
+   "gewicht": 1
+  },
+  {
+   "fen": "1r2k2r/Qpp3pp/3pp3/8/1P6/P1P3n1/2P1qPPP/R1K4R b k - 8 22",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.155,
+   "partie": "v9-v11.1-1",
+   "halbzug": 44,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/1Q2k1p1/3pp3/2p5/1P6/P1P3P1/1KP1qPP1/r7 b - - 0 27",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1113,
+   "partie": "v9-v11.1-1",
+   "halbzug": 54,
+   "gewicht": 1
+  },
+  {
+   "fen": "2r1k2r/pp1n2pp/5p2/3P4/4p2B/4K3/PP3PPP/2R4R b k - 4 19",
+   "motiv": "abwehr",
+   "klasse": "fehler",
+   "verlust": 0.1639,
+   "partie": "v9-v11.1-2",
+   "halbzug": 38,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqk2r/ppp2ppp/5n2/4p3/N1Pp4/3P2P1/PP1KPP1P/R2Q1BNR b kq - 0 7",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1085,
+   "partie": "v1-v11.1-5",
+   "halbzug": 14,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/1k3p2/p7/2pN4/6rp/P5n1/1PK3P1/3R4 b - - 2 37",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.219,
+   "partie": "v10-v11.1-1",
+   "halbzug": 74,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqkb1r/ppp2ppp/4p3/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq - 0 6",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1153,
+   "partie": "v10-v11.1-4",
+   "halbzug": 12,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/ppqbb2p/2n2p2/4p3/2PpP3/P2Q1NR1/3B1PBP/3RK3 b kq - 3 19",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1317,
+   "partie": "v10-v11.1-4",
+   "halbzug": 38,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/1pqbb1Rp/2n2p2/4p3/p1PpP3/P2Q1N2/3BKPBP/3R4 b kq - 1 21",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.12,
+   "partie": "v10-v11.1-4",
+   "halbzug": 42,
+   "gewicht": 1
+  },
+  {
+   "fen": "r4k1r/1pq1b2p/4bp2/1Qn1p3/p1PpP3/P4NR1/3BKPBP/3R4 b - - 11 26",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.5293,
+   "partie": "v10-v11.1-4",
+   "halbzug": 52,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn1qkb1r/pp1bpppp/3p4/1B4BQ/3Nn3/8/PPP2PPP/RN2K2R b KQkq - 3 7",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1646,
+   "partie": "v11-v11.1-2",
+   "halbzug": 14,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bqk2r/1pp2pbp/p1n1pp2/8/3PN3/PQP5/1P3PPP/R3KBNR b KQkq - 0 9",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1154,
+   "partie": "v11-v11.1-3",
+   "halbzug": 18,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/1pp2pbp/p1n2p2/2Np4/3P4/P1P5/1P3PPP/R3KBNR b KQkq - 1 11",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.118,
+   "partie": "v11-v11.1-3",
+   "halbzug": 22,
+   "gewicht": 1
+  },
+  {
+   "fen": "2krr3/2p2pbp/p1n2p2/1p1p1b2/3P4/P1PN1N2/1P3PPP/1R1K1B1R b - - 7 15",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1565,
+   "partie": "v11-v11.1-3",
+   "halbzug": 30,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/pp3ppp/2n1b3/4P3/n1p5/4PPP1/P6P/B2RKBNR b Kkq - 3 15",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1761,
+   "partie": "v11-v11.1-5",
+   "halbzug": 30,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bqk1nr/p1pp1ppp/1pn5/2b5/2BpP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 6",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1624,
+   "partie": "v11.1-v1-1",
+   "halbzug": 11,
+   "gewicht": 1
+  },
+  {
+   "fen": "q3kbr1/4pp2/p2pbn1p/6p1/3QP3/5P2/PPP2BPP/RN2K2R w KQ - 2 14",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1537,
+   "partie": "v11.1-v1-2",
+   "halbzug": 27,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/ppp3pp/3b1p2/nP2p3/8/2P1P1P1/P2BBP1P/R2K2NR w kq - 0 12",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.207,
+   "partie": "v11.1-v1-5",
+   "halbzug": 23,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b4r/p1p2kpp/1p1b1p2/nP2p3/2P5/4P1P1/P2BBP1P/2RK2NR w - - 0 14",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.108,
+   "partie": "v11.1-v1-5",
+   "halbzug": 27,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1k3/1p1qbprp/p3pp2/2pP4/2P5/P1NQ1N2/1P2BPPP/R2K2R1 w q c6 0 16",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1056,
+   "partie": "v11.1-v10-3",
+   "halbzug": 31,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b3k1/1p2bp1p/p1n2p2/2q1p3/P7/1QN1P2N/1P2BPPP/2KR4 w - - 0 17",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.3113,
+   "partie": "v11.1-v10-4",
+   "halbzug": 33,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k1nr/ppppqppp/1bn5/4p3/1PB1P3/2P2N2/P2P1PPP/RNBQK2R w KQkq - 1 6",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1275,
+   "partie": "v11.1-v11-1",
+   "halbzug": 11,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rb1k1nr/pppp1ppp/1bnq4/4p3/1PB1P3/2P2N2/PB1PQPPP/RN2K2R w KQk - 5 8",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1347,
+   "partie": "v11.1-v11-1",
+   "halbzug": 15,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rbnk1nr/pppp1ppp/1b1q4/1P2p3/2B1P3/2P2N2/PB1PQPPP/RN2K2R w KQk - 1 9",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.175,
+   "partie": "v11.1-v11-1",
+   "halbzug": 17,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2kb1r/ppq1pppp/5n2/3p4/3N4/P3BP2/1PP1Q1PP/RN2K2R w KQkq - 2 11",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.2918,
+   "partie": "v11.1-v11-2",
+   "halbzug": 21,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2kb1r/1pq1pppp/p4n2/3p4/3N1P2/P1N1B3/1PPQ2PP/R3K2R w KQkq - 0 14",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1752,
+   "partie": "v11.1-v11-2",
+   "halbzug": 27,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2kb1r/1pq2ppp/p3p3/3p4/3Q1Pn1/PNN1B3/1PP3PP/R3K2R w KQkq - 2 16",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1444,
+   "partie": "v11.1-v11-2",
+   "halbzug": 31,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/1pq1bp1p/p3p1p1/3p4/3N1P2/P1N1Q1R1/1PP3P1/2KR4 w kq - 2 24",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.4506,
+   "partie": "v11.1-v11-2",
+   "halbzug": 47,
+   "gewicht": 1
+  },
+  {
+   "fen": "7r/1p1bkpp1/1pn1pn2/3p2Np/r2P3B/P1P1PP2/4B1PP/R3K2R w KQ - 2 16",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.11,
+   "partie": "v11.1-v11-4",
+   "halbzug": 31,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnq1kb1r/ppp2ppp/5n2/3Pp3/6b1/1QN3P1/PP1PPP1P/R1B1KBNR w KQkq - 3 6",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1118,
+   "partie": "v11.1-v11-5",
+   "halbzug": 11,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/1pq2ppp/p2b1n2/3P4/3P2b1/1QN3P1/PP1BN1BP/R3K2R w KQkq - 6 16",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1447,
+   "partie": "v11.1-v11-5",
+   "halbzug": 31,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/1pq2ppp/p2b1n2/3P2B1/3P4/1Q4PP/PP2N1B1/R3K2R w KQkq - 1 19",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.2105,
+   "partie": "v11.1-v11-5",
+   "halbzug": 37,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn1qkb1r/p1p2ppp/1p3n2/3Pp3/6b1/1QN3P1/PP1PPP1P/R1B1KBNR w KQkq - 0 6",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1021,
+   "partie": "v11.1-v3-5",
+   "halbzug": 11,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/ppqnbp2/3p1p1p/1B1Qp3/4P3/2N2N2/PPP2PPP/R3K2R w KQkq - 2 11",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1086,
+   "partie": "v11.1-v5-2",
+   "halbzug": 21,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb2rk1/p4pb1/q3pp1p/8/3P4/1BN2N2/PPP2PPP/R2QK2R w KQ - 2 12",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1271,
+   "partie": "v11.1-v5-3",
+   "halbzug": 23,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/2p1qppp/p1p2n2/2b1P1B1/3p4/2P2N2/PP3PPP/RN1QK2R w KQkq - 0 10",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.2724,
+   "partie": "v11.1-v8-1",
+   "halbzug": 19,
+   "gewicht": 1
+  },
+  {
+   "fen": "2brk2r/b1p1qppp/p1P2n2/4P1B1/Q7/5N2/PP3PPP/RN2K2R w KQk - 1 14",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.3008,
+   "partie": "v11.1-v8-1",
+   "halbzug": 27,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/p3bppp/1pqp1n2/4p3/4P3/1NN1BP2/PPP3PP/R2QK2R w KQkq - 2 11",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1371,
+   "partie": "v11.1-v8-2",
+   "halbzug": 21,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1k2r/1pq1bp1p/p1p2np1/3Pp3/8/PQN1P1P1/1P1P1PBP/R1B1K1NR w KQkq - 0 9",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1171,
+   "partie": "v11.1-v8-5",
+   "halbzug": 17,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bk1r2/1pq1bB1p/p1n2np1/8/5P2/PQNPP3/1P5P/R1B1K1NR w KQ - 1 14",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1009,
+   "partie": "v11.1-v8-5",
+   "halbzug": 27,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bk1r2/bpq4p/p1n2np1/3B4/5P2/PQNPP3/1P1B3P/R3K1NR w KQ - 5 16",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1279,
+   "partie": "v11.1-v8-5",
+   "halbzug": 31,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rbk1r2/bpq4p/p1n2np1/3B4/5P2/PQNPP3/1P1B3P/2KR2NR w - - 7 17",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.5667,
+   "partie": "v11.1-v8-5",
+   "halbzug": 33,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rbk1r2/bp5p/p1nq1np1/8/2B2P2/PQNPP3/1P1B3P/2KR2NR w - - 9 18",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.4705,
+   "partie": "v11.1-v8-5",
+   "halbzug": 35,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rbkr3/bp5p/p1nq1np1/8/2B2P2/PQNPP3/1P1B3P/2K1R1NR w - - 11 19",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.3944,
+   "partie": "v11.1-v8-5",
+   "halbzug": 37,
+   "gewicht": 1
+  },
+  {
+   "fen": "1rb1k3/bp2r2p/p1nq1np1/3B4/5P2/PQNPP3/1PKB3P/4R1NR w - - 15 21",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.3658,
+   "partie": "v11.1-v8-5",
+   "halbzug": 41,
+   "gewicht": 1
+  },
+  {
+   "fen": "1r2k3/b4r1p/p1p1b1p1/B7/4PP2/P3PN2/1PK4P/4R2R w - - 4 28",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1461,
+   "partie": "v11.1-v8-5",
+   "halbzug": 55,
+   "gewicht": 1
+  },
+  {
+   "fen": "1r6/b4k2/p3b1p1/2p4p/4PP2/P3P3/1PKB3P/4R2R w - - 0 32",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.178,
+   "partie": "v11.1-v8-5",
+   "halbzug": 63,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k2r/pp1pqpp1/1bp2n2/6Bp/4P3/PBNQ1P2/1P3P1P/R3K2R w KQkq - 0 13",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1261,
+   "partie": "v11.1-v9-1",
+   "halbzug": 25,
+   "gewicht": 1
+  },
+  {
+   "fen": "3r4/1pk1bppp/p1n1p3/4P3/4R3/1PP1BP2/1P4PP/4K2R w K - 0 20",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1867,
+   "partie": "v11.1-v9-2",
+   "halbzug": 39,
+   "gewicht": 1
+  },
+  {
+   "fen": "3rk3/1p2b1pr/pn2pp2/4P2p/b1P5/P1B2N2/1P2B1PP/2K1R2R w - - 1 24",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1313,
+   "partie": "v11.1-v9-3",
+   "halbzug": 47,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/1p3k2/pn2pp2/2r5/2b5/P4N2/1P1K2PP/4R2R w - - 2 34",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1302,
+   "partie": "v11.1-v9-3",
+   "halbzug": 67,
+   "gewicht": 1
+  },
+  {
+   "fen": "8/1p3k2/p3pp2/2r5/2b1R3/P4N2/1n1K2PP/2R5 w - - 0 36",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1775,
+   "partie": "v11.1-v9-3",
+   "halbzug": 71,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/3q1ppp/2b5/1p1p4/3R1N2/1QP1P3/5PPP/4KB1R w Kkq - 0 17",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1102,
+   "partie": "v11.1-v9-4",
+   "halbzug": 33,
+   "gewicht": 1
+  },
+  {
+   "fen": "1n1r4/5kpp/5p2/1B6/1pP5/4P3/2r2PPP/1R2K2R w K - 1 27",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1706,
+   "partie": "v11.1-v9-4",
+   "halbzug": 53,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bk1b1r/1p4pp/p1nq1n2/4p3/2B5/1QN1P1P1/PP1P1P1P/R1B1K1NR w KQ - 3 11",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.2651,
+   "partie": "v11.1-v9-5",
+   "halbzug": 21,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1bk3r/1p2b1pp/p1nq1n2/4p3/2B4P/1QN1P1P1/PP1P1P2/R1B1K1NR w KQ - 1 12",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1807,
+   "partie": "v11.1-v9-5",
+   "halbzug": 23,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b4r/1pk1b1pp/p1nq1n2/4p3/2B4P/PQN1P1P1/1P1P1P2/R1B1K1NR w KQ - 1 13",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1592,
+   "partie": "v11.1-v9-5",
+   "halbzug": 25,
+   "gewicht": 1
+  },
+  {
+   "fen": "r2r4/1pkbbBpp/p1nq1n2/4p3/7P/P1N1PPP1/1PQP3R/R1B1K1N1 w Q - 11 19",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1103,
+   "partie": "v11.1-v9-5",
+   "halbzug": 37,
+   "gewicht": 1
+  },
+  {
+   "fen": "r3k2r/5ppp/pp6/2pRP1P1/2p1PB2/5P2/PP3KP1/8 b kq - 0 21",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1452,
+   "partie": "v3-v11.1-1",
+   "halbzug": 42,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnbqkb1r/pp3ppp/4p3/2pp4/2PP4/2P2N2/P3QPPP/R1B1KB1R b KQkq - 1 7",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1037,
+   "partie": "v3-v11.1-4",
+   "halbzug": 14,
+   "gewicht": 1
+  },
+  {
+   "fen": "rnb1kb1r/ppp2ppp/4p3/3q4/3PN1Q1/8/PPP2PPP/R1B1K1NR b KQkq - 2 7",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.3443,
+   "partie": "v4-v11.1-3",
+   "halbzug": 14,
+   "gewicht": 1
+  },
+  {
+   "fen": "2r1k2r/1p2bppp/p1n1p3/2q3P1/P1B5/P3PQ1P/2R2P2/2B2RK1 b k - 0 20",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.3859,
+   "partie": "v4-v11.1-4",
+   "halbzug": 40,
+   "gewicht": 1
+  },
+  {
+   "fen": "1r2k2r/1p2bppp/p3p3/P7/8/P2nP2P/B1R2P2/2B2R1K b k - 0 25",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1161,
+   "partie": "v4-v11.1-4",
+   "halbzug": 50,
+   "gewicht": 1
+  },
+  {
+   "fen": "3rk2r/pp2bpRB/2b5/2p5/8/2P2P2/PP1P1P1P/R1B1K3 b Q - 0 16",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.3826,
+   "partie": "v5-v11.1-1",
+   "halbzug": 32,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/p4ppp/4pn2/3b4/Pb5P/1PN1PN2/1B3PP1/2R1K2R b Kkq - 2 16",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.188,
+   "partie": "v8-v11.1-4",
+   "halbzug": 32,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/p4ppp/4p3/3b3P/Pb4n1/1PN1PN2/1B3PP1/2R1K2R b Kkq - 0 17",
+   "motiv": "stellung",
+   "klasse": "patzer",
+   "verlust": 0.3119,
+   "partie": "v8-v11.1-4",
+   "halbzug": 34,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/p5pp/4pb2/5p1P/P5n1/2NbPR2/1B1N1PP1/2R1K3 b kq - 9 23",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1639,
+   "partie": "v8-v11.1-4",
+   "halbzug": 46,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/pp3ppp/8/2p5/3p4/P5P1/1P2BP1P/R3K2R b KQkq - 0 14",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1132,
+   "partie": "v8-v11.1-5",
+   "halbzug": 28,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2k2r/1p3pp1/p7/2p5/3p1PB1/P7/1P5P/R3K2R b KQkq - 0 17",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1318,
+   "partie": "v8-v11.1-5",
+   "halbzug": 34,
+   "gewicht": 1
+  },
+  {
+   "fen": "r1b1k1nr/ppppqppp/8/2b1P3/8/P1P5/BPP1QPPP/R1B1K2R b KQkq - 2 10",
+   "motiv": "stellung",
+   "klasse": "verpasst",
+   "verlust": 0.1787,
+   "partie": "v9-v11.1-1",
+   "halbzug": 20,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn2kb1r/pp3ppp/3p4/4p1B1/8/5N2/PPP1KPPP/R6R b kq - 0 12",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1858,
+   "partie": "v9-v11.1-2",
+   "halbzug": 24,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn1qk2r/1ppb1p1p/p3pp2/8/1bPP4/2NQ4/PP3PPP/R3KBNR b KQkq - 2 9",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1149,
+   "partie": "v9-v11.1-3",
+   "halbzug": 18,
+   "gewicht": 1
+  },
+  {
+   "fen": "rn6/3bkp1p/p1p1ppr1/8/2BP4/P1P5/4KPPP/3RN1R1 b - - 6 18",
+   "motiv": "stellung",
+   "klasse": "fehler",
+   "verlust": 0.1169,
+   "partie": "v9-v11.1-3",
+   "halbzug": 36,
+   "gewicht": 1
+  }
+ ]
+}

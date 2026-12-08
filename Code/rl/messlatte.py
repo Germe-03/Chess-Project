@@ -81,8 +81,14 @@ def messe(
     workers: int,
     tiefe: int | None = None,
     bei_stufe: Callable[[dict], None] | None = None,
+    zeit: float | None = None,
 ) -> dict:
-    """Misst eine Modellversion gegen Stockfish auf mehreren Elo-Stufen."""
+    """
+    Misst eine Modellversion gegen Stockfish auf mehreren Elo-Stufen.
+
+    Versionen mit Rust-Engine (Feld "uci", ab v14) spielen über UCI; 'zeit'
+    ersetzt für sie die Vorgabe des Eintrags durch ein Zeitbudget je Zug.
+    """
     from . import evaluate, registry
     from .stockfish import find_stockfish
 
@@ -93,9 +99,12 @@ def messe(
         raise ValueError("Die Anzahl der Partien muss grösser als null sein.")
 
     modellpfad = str(registry.MODELS_DIR / eintrag["file"])
+    uci = registry.uci_version(version, tiefe=tiefe if zeit is None else None, zeit=zeit)
     tiefe = tiefe if tiefe is not None else registry.search_depth(version)
     options = registry.search_options(version)
     theorie = registry.theorie_optionen(version)
+    if uci is None and zeit is not None:
+        raise ValueError("Ein Zeitbudget gibt es nur für Versionen mit Rust-Engine.")
 
     sf = find_stockfish(None)
     if sf is None:
@@ -123,6 +132,7 @@ def messe(
             workers,
             options=options,
             theorie=theorie,
+            uci=uci,
         )
         sieg = int(round(res["win_rate"] * partien))
         remis = int(round(res["draw_rate"] * partien))
@@ -144,7 +154,8 @@ def messe(
     elo, fehler = elo_schaetzen(schaetzungsdaten)
     return {
         "version": version,
-        "tiefe": tiefe,
+        "tiefe": tiefe if uci is None or uci.zeit is None else None,
+        **({"uci": uci.kennung()} if uci is not None else {}),
         "datum": datetime.now().isoformat(timespec="minutes"),
         "stockfish": stockfish_name,
         "sf_zeit": sf_zeit,
@@ -163,6 +174,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="RL-Agent auf einer Elo-Messlatte messen")
     parser.add_argument("--version", required=True, help="Zu messende Modellversion")
     parser.add_argument("--tiefe", type=int, default=None, help="Suchtiefe des Modells")
+    parser.add_argument("--zeit", type=float, default=None,
+                        help="Nur Rust-Engine: Zeitbudget je Zug in Sekunden statt fester Tiefe")
     parser.add_argument("--stufen", type=int, nargs="+", default=[1400, 1600, 1800, 2000])
     parser.add_argument("--partien", type=int, default=200)
     parser.add_argument("--sf-zeit", type=float, default=0.2)
@@ -199,6 +212,7 @@ def main() -> None:
         args.workers,
         tiefe=args.tiefe,
         bei_stufe=zeige_stufe,
+        zeit=args.zeit,
     )
     print(f"Elo ≈ {ergebnis['elo']:.0f} ± {ergebnis['fehler']:.1f}")
 

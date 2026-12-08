@@ -1,0 +1,1 @@
+Von 1489 auf 1938 auf der Messlatte gegen Stockfish 19: Dieselbe Schachsuche, neu in Rust geschrieben, rechnet 8 statt 4 Halbzüge voraus, und ihr Netz hat sich in 18 044 Partien gegen sich selbst trainiert (TD-Leaf). Keine FIDE-Elo, aber 800 Partien je Version. Modul Reinforcement Learning, FHNW.

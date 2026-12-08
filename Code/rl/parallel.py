@@ -177,6 +177,20 @@ def episode_task(shared, params: dict):
                 "theorie": theorie_fuer(TheorieOptionen(eroeffnung=buch_anteil > 0, endspiel=endspiel)),
                 "buch_anteil": buch_anteil, "endspiel": endspiel,
             }
+        if params.get("start_stellungen"):
+            extra["start_stellungen"] = params["start_stellungen"]
+            extra["start_anteil"] = params.get("start_anteil", 0.0)
+        if params.get("replay"):
+            # Rohdaten für den Replay-Puffer; die Lernziele entstehen erst beim Ziehen.
+            from .tdleaf import play_episode_tdleaf_roh
+
+            roh, result, plies = play_episode_tdleaf_roh(
+                net, rng, params["gamma"], params["epsilon"], params["max_plies"],
+                params["td_lambda"], params["depth"], options=params.get("options", CLASSIC),
+                schnitt=params.get("schnitt", False), **extra,
+            )
+            roh = {feld: roh[feld] for feld in ("X", "phi", "faktor", "td", "mc")}
+            return roh, None, result, plies, time.perf_counter() - started
         X, targets, result, plies = play_episode_tdleaf(
             net, rng, params["gamma"], params["epsilon"], params["max_plies"],
             params["td_lambda"], params["depth"], options=params.get("options", CLASSIC), **extra,
@@ -195,10 +209,14 @@ def eval_game_task(shared, params: dict) -> str:
     """Eine Auswertungspartie aus der Grundstellung. Ergebnis aus Sicht des Agenten."""
     from .evaluate import make_policy, play_game
 
-    net = _as_net(shared)
     rng = np.random.default_rng(params["seed"])
-    agent = make_policy("rl", rng, net, params["gamma"], params["depth"], params.get("options", CLASSIC),
-                        params.get("theorie", KEINE))
+    if params.get("uci") is not None:
+        # Version mit Rust-Engine (ab v14): Die Engine lädt ihre Gewichte selbst.
+        agent = _opponent(("uci", params["uci"]), params["gamma"])
+    else:
+        net = _as_net(shared)
+        agent = make_policy("rl", rng, net, params["gamma"], params["depth"], params.get("options", CLASSIC),
+                            params.get("theorie", KEINE))
     color = chess.WHITE if params["game"] % 2 == 0 else chess.BLACK
     start = None
     if params.get("opening") is not None:
@@ -215,7 +233,8 @@ def _opponent(spec: tuple, gamma: float):
     lässt: ("material",), ("stockfish", Pfad, Tiefe, Elo[, Zeit pro Zug in
     Sekunden[, neues_spiel (frischer Hash je Partie)]]) oder
     ("modell", Datei, Tiefe), optional mit SearchOptions als viertem und
-    TheorieOptionen (ab v10) als fünftem Eintrag.
+    TheorieOptionen (ab v10) als fünftem Eintrag, oder ("uci", UciVersion)
+    für eine Version mit Rust-Engine (ab v14).
     Engines bleiben je Prozess offen und werden erst beim Prozessende
     geschlossen.
     """
@@ -229,20 +248,16 @@ def _opponent(spec: tuple, gamma: float):
     elif kind == "stockfish":
         from .stockfish import stockfish_policy
 
-        if _state["stack"] is None:
-            _state["stack"] = ExitStack()
-            # python-chess betreibt jede Engine in einem eigenen Thread. Beim
-            # Beenden wartet Python auf alle Threads, BEVOR atexit-Funktionen
-            # laufen — eine noch offene Engine liesse den Prozess also ewig
-            # hängen. Finalize läuft in einem Kindprozess vor diesem Warten;
-            # im Hauptprozess schliesst Runner.close() die Engines.
-            multiprocessing.util.Finalize(None, close_opponents, exitpriority=10)
         path, depth, elo = spec[1], spec[2], spec[3]
         zeit = spec[4] if len(spec) > 4 else None
         neues_spiel = bool(spec[5]) if len(spec) > 5 else False
-        policy = _state["stack"].enter_context(
+        policy = _engine_stack().enter_context(
             stockfish_policy(path, depth=depth, elo=elo, zeit=zeit, neues_spiel=neues_spiel)
         )
+    elif kind == "uci":
+        from .uci_engine import uci_policy
+
+        policy = _engine_stack().enter_context(uci_policy(spec[1]))
     elif kind == "modell":
         from .evaluate import make_policy
 
@@ -254,6 +269,19 @@ def _opponent(spec: tuple, gamma: float):
         raise ValueError(f"Unbekannter Gegner: {spec}")
     _state["opponents"][spec] = policy
     return policy
+
+
+def _engine_stack() -> ExitStack:
+    """Sammelt die offenen Engine-Prozesse dieses Prozesses."""
+    if _state["stack"] is None:
+        _state["stack"] = ExitStack()
+        # python-chess betreibt jede Engine in einem eigenen Thread. Beim
+        # Beenden wartet Python auf alle Threads, BEVOR atexit-Funktionen
+        # laufen — eine noch offene Engine liesse den Prozess also ewig
+        # hängen. Finalize läuft in einem Kindprozess vor diesem Warten;
+        # im Hauptprozess schliesst Runner.close() die Engines.
+        multiprocessing.util.Finalize(None, close_opponents, exitpriority=10)
+    return _state["stack"]
 
 
 def close_opponents() -> None:

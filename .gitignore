@@ -40,3 +40,11 @@ security/guardrail/guardrail_key.txt
 
 # Abgabe AI Ops: alte Fassungen, Entwürfe und Coaching-Notizen nur lokal
 abgabe/archiv/
+
+# Zugangstoken des Lichess-Bot-Kontos, nie ins Repo
+lichess_token.txt
+
+# Rust-Engine: Build-Erzeugnisse und exportierte Gewichte (aus models/*.npz abgeleitet,
+# siehe Code/rl/export_gewichte.py)
+engine/target/
+engine/gewichte/

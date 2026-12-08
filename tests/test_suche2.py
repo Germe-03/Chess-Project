@@ -228,3 +228,110 @@ def test_aufwand(netz):
         leaves_referenz += referenz.leaves
 
     assert leaves_schnell < 0.6 * leaves_referenz
+
+
+# --------------------------------------------------------------------------- #
+# Volle Hauptvariante für TD-Leaf
+# --------------------------------------------------------------------------- #
+def _endspiele(anzahl: int, seed: int) -> list[chess.Board]:
+    """Stellungen mit wenigen Steinen: dort sind Zugumstellungen (Tabellentreffer) häufig."""
+    import random
+
+    rnd = random.Random(seed)
+    stellungen: list[chess.Board] = []
+    while len(stellungen) < anzahl:
+        board = chess.Board()
+        for _ in range(rnd.randint(120, 300)):
+            zuege = list(board.legal_moves)
+            if not zuege:
+                break
+            schlaege = [zug for zug in zuege if board.is_capture(zug)]
+            board.push(rnd.choice(schlaege) if schlaege and rnd.random() < 0.5 else rnd.choice(zuege))
+        if board.is_game_over() or chess.popcount(board.occupied) > 12:
+            continue
+        frisch = chess.Board(board.fen())
+        frisch.halfmove_clock = 0
+        stellungen.append(frisch)
+    return stellungen
+
+
+def _wert_des_blatts(board: chess.Board, ergebnis, netz: ValueNet, opts: SearchOptions, gamma: float) -> float:
+    """Was der Suchwert laut Hauptvariante sein müsste: (-gamma)^k mal Bewertung des Blatts."""
+    import numpy as np
+
+    from Code.rl import shaping
+    from Code.rl.engine import terminal_value
+    from Code.rl.features import board_to_features
+    from Code.rl.search import leaf_of
+
+    blatt = leaf_of(board, ergebnis.pv)
+    k = len(ergebnis.pv)
+    ende = terminal_value(blatt)
+    if ende is not None:
+        return ende * (-gamma) ** (k - 1)
+    if opts.repetition_draw and blatt.is_repetition(2):
+        return 0.0
+    gesamt = float(netz.value(board_to_features(blatt)[None, :])[0])
+    if netz.shaped:
+        gesamt += shaping.potential_open(blatt)
+    return float(opts.squash(np.array([gesamt], dtype=np.float32))[0]) * (-gamma) ** k
+
+
+def test_volle_variante_endet_im_bewerteten_blatt(netz):
+    """
+    Mit volle_variante bestimmt das Blatt der Hauptvariante den Suchwert, auch
+    wo Tabellentreffer sie sonst kürzen. Ohne den Schalter waren auf solchen
+    Stellungen bei Tiefe 5 rund 3 Prozent der Varianten gekürzt.
+    """
+    opts = SearchOptions(cap=0.9, repetition_draw=True, schnell=True, volle_variante=True)
+    for board in _endspiele(25, seed=11):
+        ergebnis = search(board, netz, 4, 0.99, options=opts)
+        assert ergebnis.pv and ergebnis.pv[0] == ergebnis.move
+        assert ergebnis.value == pytest.approx(_wert_des_blatts(board, ergebnis, netz, opts, 0.99), abs=2e-5), board.fen()
+
+
+def test_volle_variante_im_mittelspiel(netz):
+    opts = SearchOptions(cap=0.9, repetition_draw=True, schnell=True, volle_variante=True)
+    for _, fen in STELLUNGEN:
+        board = chess.Board(fen)
+        if board.is_game_over():
+            continue
+        ergebnis = search(board, netz, 3, 0.99, options=opts)
+        assert ergebnis.value == pytest.approx(_wert_des_blatts(board, ergebnis, netz, opts, 0.99), abs=2e-5), fen
+
+
+def test_bewertungscache_aendert_das_ergebnis_nicht(netz):
+    """Mit gemeinsamem Cache über mehrere Suchen: gleicher Zug, gleicher Wert, weniger Bewertungen."""
+    from Code.rl.suche2 import Bewertungscache
+
+    opts = SearchOptions(cap=0.9, repetition_draw=True, schnell=True, volle_variante=True)
+    board = chess.Board("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5")
+    cache = Bewertungscache()
+    ohne_blaetter = mit_blaetter = 0
+    for _ in range(4):
+        ohne = search(board, netz, 3, 0.99, options=opts)
+        mit = search(board, netz, 3, 0.99, options=opts, cache=cache)
+        assert (mit.move, mit.value, mit.pv) == (ohne.move, ohne.value, ohne.pv)
+        ohne_blaetter += ohne.leaves
+        mit_blaetter += mit.leaves
+        board.push(mit.move)
+    assert mit_blaetter < ohne_blaetter
+
+
+def test_tdleaf_mit_schneller_suche(netz):
+    """TD-Leaf läuft mit der schnellen Suche und verlangt dafür die volle Variante."""
+    import numpy as np
+
+    from Code.rl.tdleaf import play_episode_tdleaf
+
+    opts = SearchOptions(cap=0.9, repetition_draw=True, schnell=True, volle_variante=True)
+    X, ziele, _, halbzuege = play_episode_tdleaf(
+        netz, np.random.default_rng(1), 0.99, 0.0, 6, 0.9, 3, start=chess.Board(), options=opts
+    )
+    assert halbzuege == 6 and len(X) == len(ziele) and 0 < len(X) <= 6
+    assert np.all(np.abs(ziele) <= 1.0)
+    with pytest.raises(ValueError):
+        play_episode_tdleaf(
+            netz, np.random.default_rng(1), 0.99, 0.0, 2, 0.9, 3, start=chess.Board(),
+            options=SearchOptions(cap=0.9, repetition_draw=True, schnell=True),
+        )

@@ -123,6 +123,7 @@ def archive_pgn(
     root: Path,
     expected_fen: str | None = None,
     expected_result: str | None = None,
+    source: str = "browser",
 ) -> dict:
     """Validate and archive exactly one complete PGN game."""
     if not isinstance(pgn, str):
@@ -189,7 +190,7 @@ def archive_pgn(
         "final_fen": final_fen,
         "moves": uci_moves,
         "headers": headers,
-        "source": "browser",
+        "source": source,
         "captured_at": captured_at,
     }
     record_bytes = (json.dumps(record, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")

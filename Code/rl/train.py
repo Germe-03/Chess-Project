@@ -316,6 +316,32 @@ def main() -> None:
                         help="Korrektur ab v6: Gesamtbewertung in der Suche unter diesen Wert stauchen (0.9)")
     parser.add_argument("--repetition-draw", action="store_true",
                         help="Korrektur ab v6: Stellungswiederholung in der Suche als Remis werten")
+    parser.add_argument("--schnelle-suche", action="store_true",
+                        help="Im Training mit der schnellen Suche aus suche2.py rechnen (volle Hauptvariante "
+                             "für TD-Leaf); damit sind 3 bis 4 Halbzüge Vorausschau machbar")
+    parser.add_argument("--ruhe-schach", action="store_true",
+                        help="Ruhesuche: im Schach alle Ausweichzüge prüfen statt stehen zu bleiben (ab v12)")
+    parser.add_argument("--replay", action="store_true",
+                        help="Replay-Puffer (replay.py): Stellungen behalten und in Minibatches mehrfach "
+                             "daraus lernen statt ein Lernschritt pro Partie")
+    parser.add_argument("--puffer", type=int, default=300000, help="Plätze im Replay-Puffer (Stellungen)")
+    parser.add_argument("--puffer-start", type=int, default=10000,
+                        help="Gelernt wird erst, wenn so viele Stellungen im Puffer liegen")
+    parser.add_argument("--batch", type=int, default=256, help="Grösse eines Minibatches")
+    parser.add_argument("--durchgaenge", type=float, default=4.0,
+                        help="Wie oft jede Stellung im Mittel in einem Minibatch vorkommt")
+    parser.add_argument("--ausgang-anteil", type=float, default=0.25,
+                        help="Gewicht des Partieausgangs im Lernziel; der Rest ist der λ-Return aus Suchwerten")
+    parser.add_argument("--kein-schnitt", action="store_true",
+                        help="Mit --replay auch über Zufallszüge hinweg lernen (wie bis v9)")
+    parser.add_argument("--partien-ordner", nargs="*", default=["data/lichess"],
+                        help="Ordner mit aufgezeichneten Partien als zweite Quelle für den Puffer")
+    parser.add_argument("--partien-anteil", type=float, default=0.05,
+                        help="Anteil jedes Minibatches aus aufgezeichneten Partien, falls vorhanden")
+    parser.add_argument("--start-stellungen", default=None,
+                        help="JSON-Datei mit Startstellungen (FEN) fürs Curriculum, siehe curriculum.py")
+    parser.add_argument("--start-anteil", type=float, default=0.0,
+                        help="Anteil der Partien, die in einer Stellung aus --start-stellungen beginnen")
     parser.add_argument("--buch-anteil", type=float, default=0.0,
                         help="Anteil der Partien, die in einer Stellung aus dem Eröffnungsbuch "
                              "theorie/buch.bin starten (Runde 3)")
@@ -352,6 +378,9 @@ def main() -> None:
         session_args = {name: getattr(args, name) for name in _SESSION_ARGS}
         # Läufe von vor v6 kennen die Korrekturen der Suche nicht und rechnen ohne.
         config = {"cap": None, "repetition_draw": False, "buch_anteil": 0.0, "endspieltabellen": False,
+                  "schnelle_suche": False, "ruhe_schach": False, "replay": False, "puffer": 300000, "puffer_start": 10000,
+                  "batch": 256, "durchgaenge": 4.0, "ausgang_anteil": 0.25, "kein_schnitt": False,
+                  "partien_ordner": [], "partien_anteil": 0.0, "start_stellungen": None, "start_anteil": 0.0,
                   **state["config"]}
         args = argparse.Namespace(**config, **session_args)
         net = ValueNet.load(run.checkpoint)
@@ -379,9 +408,12 @@ def main() -> None:
     if run is not None:
         run.clear_stop()
     state["sessions"] += 1
-    options = SearchOptions(cap=args.cap, repetition_draw=args.repetition_draw)
+    options = SearchOptions(cap=args.cap, repetition_draw=args.repetition_draw,
+                            schnell=args.schnelle_suche, volle_variante=args.schnelle_suche,
+                            ruhe_schach=args.ruhe_schach)
     if options != CLASSIC and args.search_depth < 2:
-        parser.error("--cap und --repetition-draw wirken nur in der Suche, also ab --search-depth 2")
+        parser.error("--cap, --repetition-draw und --schnelle-suche wirken nur in der Suche, "
+                     "also ab --search-depth 2")
 
     if args.buch_anteil or args.endspieltabellen:
         if args.search_depth < 2 or args.task != "full":
@@ -392,6 +424,31 @@ def main() -> None:
             parser.error("Eröffnungsbuch theorie/buch.bin fehlt (--buch-anteil)")
         if args.endspieltabellen and not endspiel_verfuegbar():
             parser.error("Syzygy-Tabellen in theorie/syzygy fehlen (--endspieltabellen)")
+
+    puffer = None
+    start_stellungen: list[str] | None = None
+    if args.replay:
+        if args.search_depth < 2 or args.task != "full":
+            parser.error("--replay braucht --search-depth ab 2 und --task full")
+        if not 0.0 <= args.ausgang_anteil <= 1.0 or not 0.0 <= args.partien_anteil < 1.0:
+            parser.error("--ausgang-anteil muss in [0, 1] liegen, --partien-anteil in [0, 1)")
+        from .replay import Replaypuffer, aufgezeichnete_partien
+
+        puffer_pfad = run.path / "puffer.npz" if run is not None else None
+        if resumed and puffer_pfad is not None and puffer_pfad.exists():
+            puffer = Replaypuffer.load(puffer_pfad, args.puffer)
+        else:
+            puffer = Replaypuffer(args.puffer)
+        partien_X, partien_y, partien_zahl = aufgezeichnete_partien(args.partien_ordner, args.gamma, net.shaped)
+        puffer.feste_quelle(partien_X, partien_y)
+    if args.start_stellungen:
+        if args.search_depth < 2 or args.task != "full":
+            parser.error("--start-stellungen braucht --search-depth ab 2 und --task full")
+        from .curriculum import lade_startstellungen
+
+        start_stellungen = lade_startstellungen(args.start_stellungen)
+        if not start_stellungen or not 0.0 < args.start_anteil <= 1.0:
+            parser.error("--start-stellungen braucht Stellungen und --start-anteil in (0, 1]")
 
     eps_episodes = args.eps_episodes or max(1, int(0.7 * args.episodes))
     curriculum_episodes = args.curriculum_episodes if args.curriculum_episodes is not None else int(0.5 * args.episodes)
@@ -432,13 +489,25 @@ def main() -> None:
         (
             "Korrekturen",
             ", ".join(([f"Deckel {options.cap}"] if options.cap is not None else [])
-                      + (["Wiederholung = Remis"] if options.repetition_draw else []))
+                      + (["Wiederholung = Remis"] if options.repetition_draw else [])
+                      + (["schnelle Suche mit voller Hauptvariante"] if options.schnell else [])
+                      + (["Schach in der Ruhesuche"] if options.ruhe_schach else []))
             or "keine (Suche wie bis v5)",
         ),
         *((("Schachtheorie", ", ".join(
             ([f"Eröffnungsbuch in {args.buch_anteil:.0%} der Partien"] if args.buch_anteil > 0 else [])
             + (["Endspieltabellen (höchstens 5 Steine)"] if args.endspieltabellen else []))),)
           if args.buch_anteil > 0 or args.endspieltabellen else ()),
+        *(((("Replay-Puffer", f"{args.puffer} Plätze, Start ab {args.puffer_start}, Minibatch {args.batch}, "
+                              f"{args.durchgaenge:g} Durchgänge, Ausgang-Anteil {args.ausgang_anteil:g}, "
+                              + ("ohne Schnitt" if args.kein_schnitt else "Schnitt nach Zufallszügen")
+                              + f", {len(puffer)} Stellungen geladen"),
+            ("Aufgez. Partien", f"{partien_zahl} Partien, {len(puffer.fest_ziel)} Stellungen, "
+                                f"{args.partien_anteil:.0%} je Minibatch" if partien_zahl
+                                else f"keine gefunden in {', '.join(args.partien_ordner) or '-'}")))
+          if puffer is not None else ()),
+        *((("Curriculum", f"{len(start_stellungen)} Startstellungen in {args.start_anteil:.0%} der Partien"),)
+          if start_stellungen else ()),
         ("Prozesse", args.workers),
         (
             "Prüfgegner",
@@ -507,7 +576,14 @@ def main() -> None:
             "depth": args.search_depth, "options": options,
             "buch_anteil": args.buch_anteil, "endspiel": args.endspieltabellen,
         }
+        if puffer is not None:
+            params.update(replay=True, schnitt=not args.kein_schnitt)
+        if start_stellungen:
+            params.update(start_stellungen=start_stellungen, start_anteil=args.start_anteil)
         return runner.share(net, updates), params
+
+    lern_rng = np.random.default_rng([args.seed, 7_777_777, state["episodes_done"]])
+    schritte_offen = 0.0
 
     should_stop = run.stop_requested if run is not None else None
     log_mode = "a" if resumed and log_path.exists() else "w"
@@ -542,8 +618,25 @@ def main() -> None:
                 for index, (X, targets, result, plies, seconds) in jobs:
                     episode += 1
                     difficulty, epsilon = schedule(submitted[index])
-                    td_error = net.update(X, targets, args.lr) if len(X) else 0.0
-                    updates += 1
+                    if puffer is not None:
+                        # Partie aufnehmen, dann so viele Minibatches lernen, dass jede
+                        # Stellung im Mittel 'durchgaenge'-mal drankommt.
+                        neu = puffer.aufnehmen(X)
+                        td_error = recent_errors[-1] if recent_errors else 0.0
+                        if len(puffer) >= args.puffer_start:
+                            schritte_offen += args.durchgaenge * neu / args.batch
+                            fehler = []
+                            while schritte_offen >= 1.0:
+                                schritte_offen -= 1.0
+                                Xb, yb = puffer.ziehen(lern_rng, args.batch, args.ausgang_anteil, options,
+                                                       args.partien_anteil)
+                                fehler.append(net.update(Xb, yb, args.lr))
+                            if fehler:
+                                td_error = float(np.mean(fehler))
+                                updates += 1
+                    else:
+                        td_error = net.update(X, targets, args.lr) if len(X) else 0.0
+                        updates += 1
 
                     recent_mates.append(result == "mate")
                     recent_plies.append(plies)
@@ -558,6 +651,8 @@ def main() -> None:
                     state["seconds"] = seconds_before + time.time() - started
                     if run is not None:
                         run.save(net, state)
+                        if puffer is not None and episode % 200 == 0:
+                            puffer.save(run.path / "puffer.npz")
                         if args.snapshot_every > 0 and episode % args.snapshot_every == 0:
                             net.save(run.path / "snapshots" / f"ep{episode:04d}.npz")
 
@@ -621,6 +716,8 @@ def main() -> None:
             runner.close()
         keep_awake.release()
 
+    if puffer is not None and run is not None:
+        puffer.save(run.path / "puffer.npz")
     hours = (time.time() - started) / 3600
     if stopped:
         if run is not None:

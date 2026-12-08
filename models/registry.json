@@ -239,6 +239,289 @@
       "schnelle_suche": true,
       "notes": "Wie v11, aber 4 Halbzüge Vorausschau. Nur lokal.",
       "results": {}
+    },
+    {
+      "name": "v12",
+      "file": "full_v9.npz",
+      "trained": "2026-12-04",
+      "episodes": 0,
+      "parent": "v11.1",
+      "search_depth": 4,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "notes": "Netz von v9 unverändert, Suche wie v11.1 (4 Halbzüge, schnelle Suche), dazu Schach in der Ruhesuche: Steht die Zugpartei dort im Schach, gibt es kein Stehenbleiben mehr, alle Ausweichzüge werden geprüft. Zeigt, was diese Korrektur allein bringt. Erste Version nach der Annahmeregel: per SPRT auf frischen Eröffnungen gegen v11.1 angenommen. Nur lokal.",
+      "results": {
+        "sprt_vs_v11.1": {
+          "entscheidung": "angenommen",
+          "partien": 140,
+          "sieg": 67,
+          "remis": 27,
+          "niederlage": 46,
+          "punkte": 0.575,
+          "llr": 2.945,
+          "elo_differenz": 52.5,
+          "elo_fehler": 21.3,
+          "eroeffnung_start": 10000,
+          "eroeffnung_ende": 10070
+        },
+        "messlatte": {
+          "elo": 1495,
+          "elo_fehler": 15.4,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              142,
+              5,
+              53
+            ],
+            "1600": [
+              48,
+              4,
+              148
+            ],
+            "1800": [
+              21,
+              6,
+              173
+            ],
+            "2000": [
+              18,
+              2,
+              180
+            ]
+          },
+          "basis_v11.1_gleicher_rechner": {
+            "elo": 1479,
+            "elo_fehler": 15.6
+          }
+        }
+      }
+    },
+    {
+      "name": "v13",
+      "file": "full_v13.npz",
+      "trained": "2026-12-05",
+      "episodes": 0,
+      "parent": "v12",
+      "search_depth": 4,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "notes": "Netz von v9, Ausgangsgewichte (W2, b2) mit 0.7 multipliziert, Suche wie v12. Kein neues Training: Die Netzausgabe V war gegenüber dem Potential Φ zu laut. Gegenprobe: dasselbe Netz mit Faktor 1.5 verliert gegen v12 130 ± 45 Elo. Per SPRT auf frischen Eröffnungen gegen v12 angenommen. Nur lokal.",
+      "results": {
+        "sprt_vs_v12": {
+          "entscheidung": "angenommen",
+          "partien": 208,
+          "sieg": 105,
+          "remis": 35,
+          "niederlage": 68,
+          "punkte": 0.5889,
+          "llr": 3.253,
+          "elo_differenz": 62.5,
+          "elo_fehler": 23.4,
+          "eroeffnung_start": 10443,
+          "eroeffnung_ende": 10547
+        },
+        "messlatte": {
+          "elo": 1489.0,
+          "elo_fehler": 15.5,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              140,
+              9,
+              51
+            ],
+            "1600": [
+              48,
+              0,
+              152
+            ],
+            "1800": [
+              25,
+              3,
+              172
+            ],
+            "2000": [
+              12,
+              4,
+              184
+            ]
+          }
+        },
+        "ohne_netz_vs_v13": {
+          "partien": 240,
+          "punkte": 0.521,
+          "elo_differenz": 14,
+          "elo_fehler": 20,
+          "entscheidung": "nicht entschieden"
+        }
+      }
+    },
+    {
+      "name": "v14",
+      "file": "full_v13.npz",
+      "trained": "2026-12-05",
+      "episodes": 0,
+      "parent": "v13",
+      "search_depth": 8,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "uci": {
+        "programm": "engine/target/release/schach-engine"
+      },
+      "notes": "Netz von v13 unverändert, Suche und Bewertung in Rust (engine/, über UCI), 8 Halbzüge statt 4. Gleiche Suche wie v13 (bei Tiefe 4 Zug für Zug gleich, siehe docs/rust-suche.md), nur schneller und deshalb tiefer. Im Mittel 0.26 s pro Zug, einzelne Züge bis rund 6 s. Per SPRT auf frischen Eröffnungen gegen v13 angenommen. Nur lokal.",
+      "results": {
+        "sprt_vs_v13": {
+          "entscheidung": "angenommen",
+          "partien": 32,
+          "sieg": 32,
+          "remis": 0,
+          "niederlage": 0,
+          "punkte": 1.0,
+          "llr": 110.647,
+          "elo_differenz": 919.5,
+          "elo_fehler": 43.6,
+          "eroeffnung_start": 11079,
+          "eroeffnung_ende": 11095
+        },
+        "messlatte": {
+          "elo": 1848.0,
+          "elo_fehler": 15.0,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              192,
+              5,
+              3
+            ],
+            "1600": [
+              131,
+              4,
+              65
+            ],
+            "1800": [
+              117,
+              5,
+              78
+            ],
+            "2000": [
+              69,
+              7,
+              124
+            ]
+          }
+        },
+        "bedenkzeit": {
+          "art": "feste Tiefe 8",
+          "mittel_ms": 256,
+          "median_ms": 23,
+          "max_ms": 5751,
+          "gemessen_an": "679 Züge aus 4 Partien gegen sich selbst, ein Kern, Apple M3 Pro"
+        }
+      }
+    },
+    {
+      "name": "v15",
+      "file": "full_v15.npz",
+      "trained": "2026-12-07",
+      "episodes": 18044,
+      "parent": "v14",
+      "search_depth": 8,
+      "cap": 0.9,
+      "repetition_draw": true,
+      "schnelle_suche": true,
+      "ruhe_schach": true,
+      "uci": {
+        "programm": "engine/target/release/schach-engine"
+      },
+      "notes": "Suche wie v14 (Rust über UCI, 8 Halbzüge), neues Netz: mit TD-Leaf im Selbstspiel über die Rust-Suche trainiert, zwei Generationen ab V = 0 (runs/skala/v9_x000.npz). Generation 1: 9134 Partien bei Tiefe 6, Netz ohne Ausgabe; Generation 2: 8910 Partien bei Tiefe 6 mit dem Netz der Generation 1, davon weitergelernt mit λ 0.95, Lernrate 3e-5, Epoche 6 (runs/g2/netze/l0.95_lr3e-5_e6.npz). episodes zählt die Selbstspiel-Partien beider Generationen. Gegen v14 über feste 240 Partien gemessen (Schranken 1e-9, deshalb 'nicht entschieden'; mit den üblichen Schranken 0 gegen +40 wäre der Test nach 32 Partien angenommen worden). Siehe docs/rust-suche.md. Nur lokal.",
+      "results": {
+        "sprt_vs_v14": {
+          "entscheidung": "nicht entschieden",
+          "partien": 240,
+          "sieg": 155,
+          "remis": 33,
+          "niederlage": 52,
+          "punkte": 0.7146,
+          "llr": 13.903,
+          "elo_differenz": 159.4,
+          "elo_fehler": 23.6,
+          "eroeffnung_start": 11975,
+          "eroeffnung_ende": 12095
+        },
+        "messlatte": {
+          "elo": 1938.0,
+          "elo_fehler": 15.8,
+          "stockfish": "Stockfish 19",
+          "sf_zeit": 0.2,
+          "partien_je_stufe": 200,
+          "stufen": {
+            "1400": [
+              196,
+              0,
+              4
+            ],
+            "1600": [
+              158,
+              3,
+              39
+            ],
+            "1800": [
+              124,
+              9,
+              67
+            ],
+            "2000": [
+              100,
+              5,
+              95
+            ]
+          },
+          "datum": "2026-12-07T22:39",
+          "strom": "durchgehend am Netz (runs/g2/messlatte_v15_strom.log)",
+          "prozesse": 9
+        },
+        "messlatte_akku": {
+          "elo": 1900.0,
+          "elo_fehler": 15.4,
+          "datum": "2026-12-07T09:53",
+          "stufen": {
+            "1400": [
+              190,
+              3,
+              7
+            ],
+            "1600": [
+              148,
+              10,
+              42
+            ],
+            "1800": [
+              118,
+              6,
+              76
+            ],
+            "2000": [
+              88,
+              11,
+              101
+            ]
+          },
+          "hinweis": "Erste Messung desselben Netzes vor dem Eintrag, gleiche Eröffnungen, bis 09:28 auf Akku."
+        }
+      }
     }
   ],
   "messprotokoll": {

@@ -133,5 +133,370 @@
   "elo": 1463.0,
   "fehler": 15.8,
   "dauer_minuten": 125.4
+ },
+ {
+  "version": "v11.1",
+  "tiefe": 4,
+  "datum": "2026-12-03T23:22",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 131,
+    "remis": 14,
+    "niederlage": 55,
+    "punkte": 138.0,
+    "leistung": 1539.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 48,
+    "remis": 6,
+    "niederlage": 146,
+    "punkte": 51.0,
+    "leistung": 1414.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 21,
+    "remis": 3,
+    "niederlage": 176,
+    "punkte": 22.5,
+    "leistung": 1441.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 13,
+    "remis": 2,
+    "niederlage": 185,
+    "punkte": 14.0,
+    "leistung": 1551.0
+   }
+  ],
+  "elo": 1479.0,
+  "fehler": 15.6,
+  "dauer_minuten": 51.1
+ },
+ {
+  "version": "v12",
+  "tiefe": 4,
+  "datum": "2026-12-04T04:52",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 142,
+    "remis": 5,
+    "niederlage": 53,
+    "punkte": 144.5,
+    "leistung": 1566.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 48,
+    "remis": 4,
+    "niederlage": 148,
+    "punkte": 50.0,
+    "leistung": 1409.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 21,
+    "remis": 6,
+    "niederlage": 173,
+    "punkte": 24.0,
+    "leistung": 1454.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 18,
+    "remis": 2,
+    "niederlage": 180,
+    "punkte": 19.0,
+    "leistung": 1608.0
+   }
+  ],
+  "elo": 1495.0,
+  "fehler": 15.4,
+  "dauer_minuten": 50.7
+ },
+ {
+  "version": "v13",
+  "tiefe": 4,
+  "datum": "2026-12-05T02:54",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 140,
+    "remis": 9,
+    "niederlage": 51,
+    "punkte": 144.5,
+    "leistung": 1566.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 48,
+    "remis": 0,
+    "niederlage": 152,
+    "punkte": 48.0,
+    "leistung": 1400.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 25,
+    "remis": 3,
+    "niederlage": 172,
+    "punkte": 26.5,
+    "leistung": 1474.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 12,
+    "remis": 4,
+    "niederlage": 184,
+    "punkte": 14.0,
+    "leistung": 1551.0
+   }
+  ],
+  "elo": 1489.0,
+  "fehler": 15.5,
+  "dauer_minuten": 48.3
+ },
+ {
+  "version": "v14",
+  "tiefe": 8,
+  "uci": "Tiefe 8",
+  "datum": "2026-12-05T17:03",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 192,
+    "remis": 5,
+    "niederlage": 3,
+    "punkte": 194.5,
+    "leistung": 2019.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 131,
+    "remis": 4,
+    "niederlage": 65,
+    "punkte": 133.0,
+    "leistung": 1719.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 117,
+    "remis": 5,
+    "niederlage": 78,
+    "punkte": 119.5,
+    "leistung": 1869.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 69,
+    "remis": 7,
+    "niederlage": 124,
+    "punkte": 72.5,
+    "leistung": 1902.0
+   }
+  ],
+  "elo": 1848.0,
+  "fehler": 15.0,
+  "dauer_minuten": 81.7
+ },
+ {
+  "version": "v9_x000 (ohne Netz, nicht eingetragen)",
+  "tiefe": 8,
+  "uci": "Tiefe 8",
+  "datum": "2026-12-06T00:54",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 191,
+    "remis": 4,
+    "niederlage": 5,
+    "punkte": 193.0,
+    "leistung": 1976.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 130,
+    "remis": 0,
+    "niederlage": 70,
+    "punkte": 130.0,
+    "leistung": 1708.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 99,
+    "remis": 5,
+    "niederlage": 96,
+    "punkte": 101.5,
+    "leistung": 1805.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 71,
+    "remis": 6,
+    "niederlage": 123,
+    "punkte": 74.0,
+    "leistung": 1908.0
+   }
+  ],
+  "elo": 1821.0,
+  "fehler": 14.8,
+  "dauer_minuten": 74.2
+ },
+ {
+  "version": "g1_l095 (Generation 1, lambda 0.95, nicht eingetragen)",
+  "tiefe": 8,
+  "uci": "Tiefe 8",
+  "datum": "2026-12-06T23:29",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 193,
+    "remis": 3,
+    "niederlage": 4,
+    "punkte": 194.5,
+    "leistung": 2019.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 137,
+    "remis": 4,
+    "niederlage": 59,
+    "punkte": 139.0,
+    "leistung": 1743.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 121,
+    "remis": 7,
+    "niederlage": 72,
+    "punkte": 124.5,
+    "leistung": 1887.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 87,
+    "remis": 5,
+    "niederlage": 108,
+    "punkte": 89.5,
+    "leistung": 1963.0
+   }
+  ],
+  "elo": 1884.0,
+  "fehler": 15.2,
+  "dauer_minuten": 72.1
+ },
+ {
+  "version": "g2_l095 (Generation 2, lambda 0.95, nicht eingetragen)",
+  "tiefe": 8,
+  "uci": "Tiefe 8",
+  "datum": "2026-12-07T09:53",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 190,
+    "remis": 3,
+    "niederlage": 7,
+    "punkte": 191.5,
+    "leistung": 1941.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 148,
+    "remis": 10,
+    "niederlage": 42,
+    "punkte": 153.0,
+    "leistung": 1805.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 118,
+    "remis": 6,
+    "niederlage": 76,
+    "punkte": 121.0,
+    "leistung": 1874.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 88,
+    "remis": 11,
+    "niederlage": 101,
+    "punkte": 93.5,
+    "leistung": 1977.0
+   }
+  ],
+  "elo": 1900.0,
+  "fehler": 15.4,
+  "dauer_minuten": 70.0
+ },
+ {
+  "version": "v15",
+  "tiefe": 8,
+  "uci": "Tiefe 8",
+  "datum": "2026-12-07T22:39",
+  "stockfish": "Stockfish 19",
+  "sf_zeit": 0.2,
+  "partien": 200,
+  "stufen": [
+   {
+    "stufe": 1400,
+    "sieg": 196,
+    "remis": 0,
+    "niederlage": 4,
+    "punkte": 196.0,
+    "leistung": 2076.0
+   },
+   {
+    "stufe": 1600,
+    "sieg": 158,
+    "remis": 3,
+    "niederlage": 39,
+    "punkte": 159.5,
+    "leistung": 1838.0
+   },
+   {
+    "stufe": 1800,
+    "sieg": 124,
+    "remis": 9,
+    "niederlage": 67,
+    "punkte": 128.5,
+    "leistung": 1902.0
+   },
+   {
+    "stufe": 2000,
+    "sieg": 100,
+    "remis": 5,
+    "niederlage": 95,
+    "punkte": 102.5,
+    "leistung": 2009.0
+   }
+  ],
+  "elo": 1938.0,
+  "fehler": 15.8,
+  "dauer_minuten": 71.8
  }
 ]

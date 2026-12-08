@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schaukampf</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1d2026; --line: #2c3038; --text: #e8e6e1; --dim: #9a9ca3;
+    --hell: #d9d2c0; --dunkel: #7d8b74; --marke: #e8b84a; --a: #5fb3a1; --b: #d9785f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.4 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 24px; padding: 14px 22px; border-bottom: 1px solid var(--line);
+           flex-wrap: wrap; }
+  h1 { font-size: 19px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+  .stand { display: flex; gap: 14px; font-variant-numeric: tabular-nums; font-size: 17px; }
+  .stand b { font-weight: 600; }
+  .stand .a { color: var(--a); } .stand .b { color: var(--b); } .stand .r { color: var(--dim); }
+  .steuerung { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  button, select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+           padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  input[type=range] { width: 260px; accent-color: var(--marke); }
+  .zaehler { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 9ch; }
+
+  main { padding: 18px 22px; }
+  .raster { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .karte { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .karte.fertig { border-color: var(--dim); }
+  .name { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; white-space: nowrap;
+          overflow: hidden; }
+  .name span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .name .a { color: var(--a); } .name .b { color: var(--b); }
+  .name .info { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .feld { display: flex; gap: 6px; margin: 6px 0; }
+  .balken { width: 8px; border-radius: 3px; background: #2a2a2a; position: relative; overflow: hidden; flex: none; }
+  .balken i { position: absolute; left: 0; right: 0; bottom: 0; background: #f1efe9; transition: height .25s; }
+  .brett { flex: 1; aspect-ratio: 1; display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); border-radius: 4px;
+           overflow: hidden; container-type: inline-size; }
+  .brett div { min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 10.5cqw; line-height: 1;
+               user-select: none; }
+  .brett .h { background: var(--hell); } .brett .d { background: var(--dunkel); }
+  .brett .m.h { background: #ecd98a; } .brett .m.d { background: #c9b458; }
+  .brett .w { color: #fff; text-shadow: 0 0 1.5px #000, 0 0 1.5px #000, 0 1px 2px rgba(0,0,0,.6); }
+  .brett .s { color: #1b1b1b; text-shadow: 0 0 1px rgba(255,255,255,.35); }
+  .ausgang { text-align: center; font-size: 13px; color: var(--dim); min-height: 1.4em; }
+  .ausgang b { color: var(--text); }
+
+  .einzel { display: grid; grid-template-columns: minmax(320px, 78vh) minmax(280px, 380px); gap: 26px;
+            justify-content: center; align-items: start; }
+  .einzel .karte { padding: 14px; }
+  .einzel .balken { width: 16px; }
+  .einzel .name { font-size: 16px; }
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .kasten { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .kasten h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .kasten.a h2 { color: var(--a); } .kasten.b h2 { color: var(--b); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; font-variant-numeric: tabular-nums; }
+  dt { color: var(--dim); } dd { margin: 0; text-align: right; }
+  .zuege { max-height: 34vh; overflow: auto; font-variant-numeric: tabular-nums; display: grid;
+           grid-template-columns: 3ch 1fr 1fr; gap: 1px 8px; }
+  .zuege .nr { color: var(--dim); } .zuege .buch { color: var(--dim); }
+  .zuege .jetzt { background: var(--marke); color: #14161a; border-radius: 3px; }
+  .zuege span { padding: 0 3px; }
+  @media (max-width: 800px) { .einzel { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titel"></h1>
+  <div class="stand" id="stand"></div>
+  <div class="steuerung">
+    <button id="start">Start</button>
+    <button id="neu">Von vorn</button>
+    <select id="tempo" title="Halbzüge pro Sekunde">
+      <option value="1">1 Zug/s</option><option value="2">2 Züge/s</option><option value="4" selected>4 Züge/s</option>
+      <option value="8">8 Züge/s</option><option value="16">16 Züge/s</option>
+    </select>
+    <input type="range" id="regler" min="0" value="0">
+    <span class="zaehler" id="zaehler"></span>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+const DATEN = /*DATEN*/null;
+const FIGUR = {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const partien = DATEN.partien, einzel = partien.length === 1;
+const laenge = Math.max(...partien.map(p => p.schritte.length - 1));
+const zahl = n => n == null ? "-" : n.toLocaleString("de-CH");
+let t = 0, laeuft = false, uhr = null;
+
+// Bewertung aus Sicht von Weiss fortschreiben: Zwischen zwei eigenen Zügen bleibt der Balken stehen.
+for (const p of partien) {
+  let w = 0;
+  for (const s of p.schritte) { if (s.weiss != null) w = s.weiss; s.balken = w; }
+  p.seiteWeiss = p.a_weiss ? "a" : "b"; p.seiteSchwarz = p.a_weiss ? "b" : "a";
+}
+
+function el(tag, klasse, text) {
+  const e = document.createElement(tag);
+  if (klasse) e.className = klasse;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function karte(p) {
+  const k = el("div", "karte");
+  const oben = el("div", "name"), unten = el("div", "name");
+  oben.append(el("span", p.seiteSchwarz, "● " + p.schwarz), p.infoS = el("span", "info"));
+  unten.append(el("span", p.seiteWeiss, "○ " + p.weiss), p.infoW = el("span", "info"));
+  const feld = el("div", "feld"), balken = el("div", "balken"), brett = el("div", "brett");
+  p.fuell = el("i"); balken.append(p.fuell);
+  p.felder = [];
+  for (let reihe = 7; reihe >= 0; reihe--) for (let linie = 0; linie < 8; linie++) {
+    const f = el("div", (reihe + linie) % 2 ? "h" : "d");
+    f.dataset.grund = f.className;
+    p.felder[reihe * 8 + linie] = f; brett.append(f);
+  }
+  feld.append(balken, brett);
+  p.ausgang = el("div", "ausgang");
+  k.append(oben, feld, unten, p.ausgang);
+  p.karte = k;
+  return k;
+}
+
+function zeige(p) {
+  const i = Math.min(t, p.schritte.length - 1), s = p.schritte[i];
+  let feld = 56;
+  const belegt = new Array(64).fill("");
+  for (const c of s.fen) {
+    if (c === "/") feld -= 16;
+    else if (c >= "1" && c <= "8") feld += +c;
+    else belegt[feld++] = c;
+  }
+  for (let f = 0; f < 64; f++) {
+    const c = belegt[f], e = p.felder[f];
+    e.textContent = c ? FIGUR[c.toLowerCase()] : "";
+    e.className = e.dataset.grund + (c ? (c === c.toUpperCase() ? " w" : " s") : "")
+                + (f === s.von || f === s.nach ? " m" : "");
+  }
+  p.fuell.style.height = (50 + 50 * Math.max(-1, Math.min(1, s.balken / 0.9))) + "%";
+  const fertig = i === p.schritte.length - 1 && i > 0;
+  p.karte.classList.toggle("fertig", fertig);
+  p.ausgang.innerHTML = "";
+  if (fertig) { p.ausgang.append(el("b", "", p.ergebnis), " · " + p.grund); }
+  else if (s.buch) p.ausgang.textContent = "Zufallseröffnung " + p.eroeffnung;
+  else p.ausgang.textContent = s.san ? "Halbzug " + i + ": " + s.san : "";
+  return fertig;
+}
+
+function letzter(p, seite) {
+  for (let i = Math.min(t, p.schritte.length - 1); i > 0; i--) if (p.schritte[i].seite === seite) return p.schritte[i];
+  return null;
+}
+
+function zeigeEinzel(p) {
+  for (const seite of ["a", "b"]) {
+    const s = letzter(p, seite), k = p["kasten_" + seite];
+    k.wert.textContent = s && s.wert != null ? (s.wert >= 0 ? "+" : "") + s.wert.toFixed(3) : "-";
+    k.tiefe.textContent = s ? zahl(s.tiefe) : "-";
+    k.stellungen.textContent = s ? zahl(s.stellungen) : "-";
+    k.ms.textContent = s ? zahl(s.ms) + " ms" : "-";
+    let summe = 0;
+    for (let i = 1; i <= Math.min(t, p.schritte.length - 1); i++)
+      if (p.schritte[i].seite === seite) summe += p.schritte[i].stellungen || 0;
+    k.summe.textContent = zahl(summe);
+  }
+  const i = Math.min(t, p.schritte.length - 1);
+  p.zugliste.querySelectorAll(".jetzt").forEach(e => e.classList.remove("jetzt"));
+  const jetzt = p.zugliste.querySelector('[data-i="' + i + '"]');
+  if (jetzt) { jetzt.classList.add("jetzt"); jetzt.scrollIntoView({block: "nearest"}); }
+}
+
+function alles() {
+  let a = 0, r = 0, b = 0, fertig = 0;
+  for (const p of partien) {
+    if (zeige(p)) {
+      fertig++;
+      if (p.ergebnis === "1/2-1/2") r++;
+      else if ((p.ergebnis === "1-0") === p.a_weiss) a++; else b++;
+    }
+  }
+  if (einzel) zeigeEinzel(partien[0]);
+  const stand = document.getElementById("stand");
+  stand.innerHTML = "";
+  if (!einzel) {
+    const [na, nb] = DATEN.titel.split(" gegen ");
+    stand.append(el("span", "a", na + " "), el("b", "a", a), el("span", "r", "Remis " + r),
+                 el("b", "b", b), el("span", "b", " " + nb), el("span", "r", fertig + " / " + partien.length + " Partien"));
+  }
+  document.getElementById("regler").value = t;
+  document.getElementById("zaehler").textContent = "Halbzug " + t + " / " + laenge;
+}
+
+function schritt() { if (t >= laenge) { halt(); return; } t++; alles(); }
+function halt() { laeuft = false; clearInterval(uhr); document.getElementById("start").textContent = "Start"; }
+function los() {
+  if (t >= laenge) t = 0;
+  laeuft = true; document.getElementById("start").textContent = "Pause";
+  clearInterval(uhr); uhr = setInterval(schritt, 1000 / +document.getElementById("tempo").value);
+}
+
+document.getElementById("titel").textContent = DATEN.titel;
+document.title = "Schaukampf: " + DATEN.titel;
+const main = document.getElementById("main");
+if (einzel) {
+  const p = partien[0], huelle = el("div", "einzel"), seite = el("aside");
+  huelle.append(karte(p), seite);
+  for (const s of [p.seiteSchwarz, p.seiteWeiss]) {
+    const k = el("div", "kasten " + s), dl = el("dl"), felder = {};
+    k.append(el("h2", "", s === p.seiteWeiss ? "○ " + p.weiss : "● " + p.schwarz), dl);
+    for (const [key, text] of [["wert", "Bewertung (eigene Sicht)"], ["tiefe", "Tiefe in Halbzügen"],
+                               ["stellungen", "Stellungen für diesen Zug"], ["ms", "Rechenzeit"],
+                               ["summe", "Stellungen bisher"]]) {
+      dl.append(el("dt", "", text), felder[key] = el("dd"));
+    }
+    p["kasten_" + s] = felder; seite.append(k);
+  }
+  const liste = el("div", "kasten"), zuege = el("div", "zuege");
+  liste.append(el("h2", "", "Züge (grau: Zufallseröffnung)"), zuege);
+  for (let i = 1; i < p.schritte.length; i++) {
+    if (i % 2 === 1) zuege.append(el("span", "nr", (i + 1) / 2 + "."));
+    const z = el("span", p.schritte[i].buch ? "buch" : "", p.schritte[i].san);
+    z.dataset.i = i; z.onclick = () => { halt(); t = i; alles(); };
+    zuege.append(z);
+  }
+  p.zugliste = zuege; seite.append(liste); main.append(huelle);
+} else {
+  const raster = el("div", "raster");
+  for (const p of partien) raster.append(karte(p));
+  main.append(raster);
+}
+const regler = document.getElementById("regler");
+regler.max = laenge;
+regler.oninput = () => { halt(); t = +regler.value; alles(); };
+document.getElementById("start").onclick = () => laeuft ? halt() : los();
+document.getElementById("neu").onclick = () => { halt(); t = 0; alles(); };
+document.getElementById("tempo").onchange = () => { if (laeuft) los(); };
+document.addEventListener("keydown", e => {
+  if (e.key === " ") { e.preventDefault(); laeuft ? halt() : los(); }
+  if (e.key === "ArrowRight") { halt(); t = Math.min(laenge, t + 1); alles(); }
+  if (e.key === "ArrowLeft") { halt(); t = Math.max(0, t - 1); alles(); }
+});
+alles();
+</script>
+</body>
+</html>

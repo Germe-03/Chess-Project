@@ -91,6 +91,60 @@ def test_potential_wie_vorher():
             assert _gleich(shaping.potential_open(board), fall["potential"])
 
 
+def _referenz_shaping():
+    """Die unveränderte Fassung von Φ aus fixtures/shaping_referenz.py als Modul."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("shaping_referenz", FIXTURES / "shaping_referenz.py")
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    return modul
+
+
+def test_potential_bitgenau_wie_unbeschleunigt():
+    """
+    Die schnelle Fassung von Φ gegen die unveränderte alte, auf Zufallspartien
+    mit vielen Schlagzügen und Schachs. Verglichen wird das Bitmuster, nicht
+    mit Toleranz: Beide laufen im selben Prozess, Rundungsrauschen zwischen
+    Plattformen gibt es hier nicht.
+    """
+    import random
+    import struct
+
+    alt = _referenz_shaping()
+    rnd = random.Random(2026)
+    stellungen = 0
+    for _ in range(40):
+        board = chess.Board()
+        for _ in range(rnd.randint(5, 160)):
+            zuege = list(board.legal_moves)
+            if not zuege:
+                break
+            scharf = [z for z in zuege if board.is_capture(z) or board.gives_check(z) or z.promotion]
+            if stellungen % 5 == 0:
+                for zug in zuege:
+                    assert shaping.loses_material(board, zug) == alt.loses_material(board, zug), board.fen()
+            board.push(rnd.choice(scharf) if scharf and rnd.random() < 0.35 else rnd.choice(zuege))
+            stellungen += 1
+            ich = board.turn
+            assert struct.pack("<d", shaping._potential(board)) == struct.pack("<d", alt._potential(board)), board.fen()
+            assert struct.pack("<d", shaping.potential(board)) == struct.pack("<d", alt.potential(board)), board.fen()
+            assert struct.pack("<d", shaping.center(board, ich)) == struct.pack("<d", alt.center(board, ich))
+            assert struct.pack("<d", shaping.exchange(board, ich)) == struct.pack("<d", alt.exchange(board, ich))
+            assert shaping.material(board, ich) == alt.material(board, ich)
+            assert shaping.check(board) == alt.check(board)
+            for seite in (chess.WHITE, chess.BLACK):
+                assert shaping.best_exchange(board, seite) == alt.best_exchange(board, seite), board.fen()
+            if stellungen % 7 == 0:
+                for feld in chess.SQUARES:
+                    assert shaping.attackers_both(board, feld, board.occupied) == alt.attackers_both(
+                        board, feld, board.occupied
+                    )
+                    for seite in (chess.WHITE, chess.BLACK):
+                        assert shaping.static_exchange(board, feld, seite) == alt.static_exchange(board, feld, seite)
+    assert stellungen > 2000
+
+
 def _merkmale_alt(board: chess.Board) -> np.ndarray:
     """Die frühere Kodierung über board.mirror(), als Massstab für die neue."""
     view = board if board.turn == chess.WHITE else board.mirror()

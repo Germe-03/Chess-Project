@@ -274,24 +274,24 @@ def print_results(task: str, results: dict, games: int, seeds: int) -> None:
 def duel(
     model: str, depth: int, opponent: tuple, games: int, max_plies: int, workers: int,
     gamma: float = 0.99, openings: bool = True, options: SearchOptions = CLASSIC,
-    first_game: int = 0, theorie: TheorieOptionen = KEINE,
+    first_game: int = 0, theorie: TheorieOptionen = KEINE, uci=None,
 ) -> dict:
     """
     Modell gegen einen Gegner, siehe Duell-Modus oben. Punkte zählen ein
     Remis als halben Sieg, wie in den bisherigen Tabellen. Mit first_game
     (gerade Zahl, z.B. 400) laufen die Partien ab dieser Nummer, also auf
     anderen Eröffnungen; so lässt sich ein ausgewählter Stand unabhängig
-    nachmessen.
+    nachmessen. Mit 'uci' (uci_engine.UciVersion, ab v14) spielt statt der
+    Python-Suche die Rust-Engine; 'model' und 'depth' zählen dann nicht.
     """
     from .parallel import Runner, eval_game_task
 
-    net = ValueNet.load(model)
     with Runner(workers) as runner:
-        shared = runner.share(net, 0)
+        shared = runner.share(ValueNet.load(model), 0) if uci is None else None
         jobs = [
             (shared, {"game": game, "seed": 1000 + game, "gamma": gamma, "depth": depth,
                       "opponent": opponent, "max_plies": max_plies, "options": options,
-                      "opening": 5000 + game // 2 if openings else None, "theorie": theorie})
+                      "opening": 5000 + game // 2 if openings else None, "theorie": theorie, "uci": uci})
             for game in range(first_game, first_game + games)
         ]
         stats = summarize(runner.map(eval_game_task, jobs))

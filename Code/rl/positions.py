@@ -52,14 +52,21 @@ def sample_start(
     difficulty: float = 1.0,
     buch_anteil: float = 0.0,
     theorie: "Theorie | None" = None,
+    stellungen: list[str] | None = None,
+    stellungen_anteil: float = 0.0,
 ) -> chess.Board:
     """
     Zufällige Startstellung. difficulty = 0 heisst nur einfache Ecken-
     stellungen, difficulty = 1 heisst gleichverteilt über das ganze Brett.
     Für volle Partien kann buch_anteil einen Teil der Starts ins Eröffnungsbuch
-    verlegen; dafür muss theorie angegeben sein.
+    verlegen; dafür muss theorie angegeben sein. Mit 'stellungen' (FEN) beginnt
+    der Anteil 'stellungen_anteil' der Partien in einer dieser Stellungen
+    (Curriculum, curriculum.py).
     """
     if task == "full":
+        if stellungen and stellungen_anteil > 0:
+            if rng.random() < stellungen_anteil:
+                return chess.Board(stellungen[int(rng.integers(len(stellungen)))])
         if buch_anteil > 0 and theorie is not None:
             if rng.random() < buch_anteil:
                 return buch_eroeffnung(rng, theorie)
