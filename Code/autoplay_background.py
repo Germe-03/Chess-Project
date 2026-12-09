@@ -238,7 +238,7 @@ def export_current_game(connection: CDPConnection, data_dir: Path) -> dict:
 def _selected_target(port: int, target_id: str | None):
     request = urllib.request.Request(f"http://localhost:{port}/json/list")
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # nosec B310 # feste Adresse http://localhost, nur lokales Chrome
             targets = json.load(response)
     except Exception as exc:
         raise RuntimeError(
