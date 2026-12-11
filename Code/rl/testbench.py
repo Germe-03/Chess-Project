@@ -18,7 +18,8 @@ Drei Teile
 
 2. Turnier. Jede Version spielt gegen jede 10 Partien: 5 feste Eröffnungen, je
    einmal mit jeder Farbe. Gespielt wird über main.choose_move, also genau so,
-   wie die Version auch auf der Webseite zieht.
+   wie die Version auch auf der Webseite zieht; Versionen mit Rust-Engine (ab
+   v14) spielen über die Rust-Engine.
 
 3. Zugbewertung wie bei chess.com. Stockfish analysiert jede Stellung der
    Partien. Aus der Bewertung wird die Gewinnerwartung der Partei am Zug (0 bis 1,
@@ -60,7 +61,7 @@ import numpy as np
 
 from .parallel import Runner
 from .positions import sample_start
-from .registry import MODELS_DIR, search_depth, search_options, theorie_optionen
+from .registry import MODELS_DIR, search_depth, search_options, theorie_optionen, uci_version
 from .registry import versions as registry_versions
 from .shaping import loses_material
 from .stockfish import find_stockfish
@@ -319,14 +320,29 @@ def generate_positions(workers: int, games: int = 480, force: bool = False) -> l
     return chosen
 
 
+def _zug(board: chess.Board, version: str) -> chess.Move:
+    """
+    Zug einer Version. Versionen mit Rust-Engine (Feld "uci", ab v14) spielen
+    über die Rust-Engine, wie bei der Messlatte; in Python bräuchte ihre Suche
+    mit 8 Halbzügen rund 40-mal länger. Alle anderen ziehen über
+    main.choose_move, also genau wie auf der Webseite.
+    """
+    uci = uci_version(version)
+    if uci is None:
+        from ..main import choose_move
+
+        return choose_move(board, version).move
+    from .parallel import _opponent
+
+    return _opponent(("uci", uci), 0.99)(board)
+
+
 def _solve_positions(version: str, positions: list[dict]) -> list[dict]:
     """Eine Version löst alle Teststellungen; Stockfish bewertet ihre Antworten."""
-    from ..main import choose_move
-
     answers = []
     for position in positions:
         board = chess.Board(position["fen"])
-        move = choose_move(board, version).move
+        move = _zug(board, version)
         solved = move.uci() == position["loesung_uci"]
         before = position["erwartung_beste"]
         if solved:
@@ -372,8 +388,6 @@ def _end_reason(board: chess.Board, plies: int) -> tuple[str, str] | None:
 
 def _play_and_analyse(white: str, black: str, opening: int) -> dict:
     """Eine Turnierpartie spielen und jeden Zug von Stockfish bewerten lassen."""
-    from ..main import choose_move
-
     name, line = OPENINGS[opening]
     board = chess.Board()
     played: list[tuple[chess.Move, bool]] = []          # (Zug, vorgegeben)
@@ -383,7 +397,7 @@ def _play_and_analyse(white: str, black: str, opening: int) -> dict:
     engine_plies = 0
     while (end := _end_reason(board, engine_plies)) is None:
         version = white if board.turn == chess.WHITE else black
-        move = choose_move(board, version).move
+        move = _zug(board, version)
         played.append((move, False))
         board.push(move)
         engine_plies += 1
@@ -490,6 +504,8 @@ def fingerprint(version: dict) -> str:
         key += ":wdh"
     if options.schnell:
         key += ":schnell"
+    if version.get("uci"):
+        key += ":rust"
     if options.ruhe_schach:
         key += ":ruheschach"
     theorie = theorie_optionen(version["name"])

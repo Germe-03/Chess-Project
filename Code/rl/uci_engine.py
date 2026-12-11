@@ -49,10 +49,11 @@ class UciVersion:
 
 def programm_pfad(angabe: str | None) -> Path:
     """Pfad aus dem Manifest (relativ zum Projekt) oder die übliche Stelle."""
-    if not angabe:
-        return ENGINE_PFAD
-    pfad = Path(angabe)
-    return pfad if pfad.is_absolute() else ROOT / pfad
+    pfad = ENGINE_PFAD if not angabe else Path(angabe)
+    pfad = pfad if pfad.is_absolute() else ROOT / pfad
+    # Unter Windows baut cargo schach-engine.exe.
+    exe = pfad.with_name(pfad.name + ".exe")
+    return exe if not pfad.is_file() and exe.is_file() else pfad
 
 
 def verfuegbar(version: UciVersion) -> bool:
