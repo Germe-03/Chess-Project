@@ -5,6 +5,14 @@ auch selbst spielen kann. Stellungen lassen sich als FEN eingeben oder per
 Screenshot einfügen. Die Oberfläche folgt den Prinzipien der
 Mensch-Maschine-Interaktion. Live: https://chess-project-sebj.onrender.com
 
+### Video: der Reinforcement-Learning-Teil in 64 Sekunden
+
+[![Video: Ein Schachprogramm, das sich Schach selbst beibringt](praesentation/RL-Video.jpg)](praesentation/RL-Video.mp4)
+
+Ohne Sprache, mit Musik: vom ersten Matt im Endspiel über ganze Partien und die
+Suche in Rust bis zum Netz, das aus eigenen Partien lernt (1938 auf der Messlatte
+gegen Stockfish 19, keine FIDE-Elo). Bild anklicken zum Abspielen.
+
 ## Ein Projekt, zwei Module
 
 Das Repository gehört zu zwei FHNW-Modulen. Beide arbeiten am selben
